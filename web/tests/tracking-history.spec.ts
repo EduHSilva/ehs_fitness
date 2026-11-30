@@ -51,14 +51,14 @@ describe('calendário mensal', () => {
     expect(monthLabel({ year: 2026, month: 2 })).toBe('Março de 2026')
   })
 
-  it('alinha os dias no domingo e completa as semanas', () => {
+  it('alinha os dias na segunda e completa as semanas', () => {
     const cells = buildMonthGrid({ year: 2026, month: 3 }, new Date(2026, 3, 10))
     expect(cells).toHaveLength(35)
-    expect(cells.slice(0, 3)).toEqual([null, null, null])
-    expect(cells[3]).toEqual({ date: '2026-04-01', day: 1, today: false })
-    expect(cells[12]).toEqual({ date: '2026-04-10', day: 10, today: true })
-    expect(cells[32]).toEqual({ date: '2026-04-30', day: 30, today: false })
-    expect(cells.slice(33)).toEqual([null, null])
+    expect(cells.slice(0, 2)).toEqual([null, null])
+    expect(cells[2]).toEqual({ date: '2026-04-01', day: 1, today: false })
+    expect(cells[11]).toEqual({ date: '2026-04-10', day: 10, today: true })
+    expect(cells[31]).toEqual({ date: '2026-04-30', day: 30, today: false })
+    expect(cells.slice(32)).toEqual([null, null, null])
   })
 })
 

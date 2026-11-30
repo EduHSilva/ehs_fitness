@@ -44,8 +44,8 @@ export const HISTORY_FILTERS: { value: HistoryFilter, label: string, icon: strin
   { value: 'cardio', label: 'Cardio', icon: TYPE_ICONS.cardio }
 ]
 
-/** Cabeçalho do calendário começando no domingo, como nos calendários pt-BR. */
-export const WEEKDAY_LABELS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'] as const
+/** Cabeçalho do calendário começando na segunda-feira, como nas demais telas da plataforma. */
+export const WEEKDAY_LABELS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'] as const
 
 const MONTH_NAMES = [
   'Janeiro',
@@ -89,12 +89,13 @@ export function monthRange(cursor: MonthCursor): { from: string, to: string } {
   }
 }
 
-/** Dias do mês cercados por células vazias para completar as semanas. */
+/** Dias do mês cercados por células vazias para completar as semanas (segunda a domingo). */
 export function buildMonthGrid(cursor: MonthCursor, today = new Date()): CalendarCell[] {
   const first = new Date(cursor.year, cursor.month, 1)
   const daysInMonth = new Date(cursor.year, cursor.month + 1, 0).getDate()
   const todayIso = isoDate(today)
-  const cells: CalendarCell[] = Array.from({ length: first.getDay() }, () => null)
+  // getDay() devolve 0 no domingo; desloca para segunda=0 … domingo=6.
+  const cells: CalendarCell[] = Array.from({ length: (first.getDay() + 6) % 7 }, () => null)
   for (let day = 1; day <= daysInMonth; day++) {
     const date = isoDate(new Date(cursor.year, cursor.month, day))
     cells.push({ date, day, today: date === todayIso })

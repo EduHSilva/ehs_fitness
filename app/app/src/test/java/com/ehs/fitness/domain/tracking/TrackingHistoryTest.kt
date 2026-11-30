@@ -86,15 +86,16 @@ class TrackingHistoryTest {
     }
 
     @Test
-    fun `calendario comeca no domingo e completa as semanas`() {
+    fun `calendario comeca na segunda e completa as semanas`() {
         val april = TrackingHistory.monthDays(YearMonth.of(2026, 4))
         assertEquals(35, april.size)
-        assertEquals(listOf(null, null, null), april.take(3))
-        assertEquals(LocalDate.of(2026, 4, 1), april[3])
-        assertEquals(LocalDate.of(2026, 4, 30), april[32])
-        assertEquals(listOf(null, null), april.takeLast(2))
+        assertEquals(listOf(null, null), april.take(2))
+        assertEquals(LocalDate.of(2026, 4, 1), april[2])
+        assertEquals(LocalDate.of(2026, 4, 30), april[31])
+        assertEquals(listOf(null, null, null), april.takeLast(3))
 
-        assertEquals(28, TrackingHistory.monthDays(YearMonth.of(2026, 2)).size)
+        assertEquals(35, TrackingHistory.monthDays(YearMonth.of(2026, 2)).size)
+        assertEquals(LocalDate.of(2026, 2, 1), TrackingHistory.monthDays(YearMonth.of(2026, 2))[6])
     }
 
     @Test

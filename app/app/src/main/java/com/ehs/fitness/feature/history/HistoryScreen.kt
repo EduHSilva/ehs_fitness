@@ -54,7 +54,7 @@ import com.ehs.fitness.ui.appViewModel
 import java.time.LocalDate
 import java.time.YearMonth
 
-private val weekdayLabels = listOf("D", "S", "T", "Q", "Q", "S", "S")
+private val weekdayLabels = listOf("S", "T", "Q", "Q", "S", "S", "D")
 
 @Composable
 fun HistoryScreen() {

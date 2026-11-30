@@ -78,9 +78,10 @@ object TrackingHistory {
         )
     }
 
-    /** Dias do mês cercados por `null` para completar as semanas desde o domingo. */
+    /** Dias do mês cercados por `null` para completar as semanas desde a segunda-feira. */
     fun monthDays(month: YearMonth): List<LocalDate?> {
-        val leading = month.atDay(1).dayOfWeek.value % 7
+        // dayOfWeek.value: segunda=1 … domingo=7; segunda abre a semana com zero células.
+        val leading = month.atDay(1).dayOfWeek.value - 1
         val cells = MutableList<LocalDate?>(leading + month.lengthOfMonth()) { null }
         for (day in 1..month.lengthOfMonth()) {
             cells[leading + day - 1] = month.atDay(day)
