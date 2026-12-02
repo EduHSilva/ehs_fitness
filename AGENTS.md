@@ -15,11 +15,13 @@ por ambiente para consumir a API externa. O app Flutter legado foi removido.
 - **Web**: superfície de gestão. O aluno sem profissional cria e mantém os próprios
   treinos, agenda e dieta. `HEALTH_PERSONAL` gerencia treinos/agenda dos alunos
   vinculados e `HEALTH_NUTRITIONIST` gerencia a dieta; ambos leem o plano completo.
-- **App Android**: MVP de consulta e execução para o aluno (início, treinos, agenda,
-  dieta, registros e perfil). Gestão de plano acontece apenas no web; o início registra
-  a creatina e recebe treino/cardio automaticamente ao concluir um treino quando o
-  acompanhamento está ativado no web, e a tela Registros mostra o calendário do mês com
-  os minutos de cardio e as médias.
+- **App Android**: consulta e execução para o aluno (início, treinos, agenda, dieta,
+  registros, perfil e diretório de profissionais). O aluno sem profissional e o próprio
+  profissional também cadastram, editam e excluem **treinos** e **refeições** no app; a
+  agenda semanal e a gestão de alunos vinculados continuam exclusivas do web. O início
+  registra a creatina e recebe treino/cardio automaticamente ao concluir um treino
+  quando o acompanhamento está ativado no web, e a tela Registros mostra o calendário
+  do mês com os minutos de cardio e as médias.
 - O aluno com profissional ativo no domínio fica somente leitura naquele domínio
   (personal → treinos/agenda; nutricionista → dieta).
 - Regras completas e matriz de permissões: `regras-negocio.md`. Pendências: `TODO.md`.
@@ -51,7 +53,7 @@ data/
   model/          # modelos usados pelas telas
   repository/     # casos de uso de acesso à API
 domain/           # regras puras (auth, workouts, diet, tracking) + testes JVM
-feature/          # auth, home, workouts, diet, history, profile (tela + ViewModel)
+feature/          # auth, home, workouts, diet, history, professionals, profile
 navigation/       # Routes e FitnessApp (drawer, top bar, bottom bar, NavHost)
 di/               # AppContainer (injeção manual)
 ```
@@ -68,10 +70,16 @@ Regras para Kotlin/Compose:
   `FitnessTheme.colors`); não escreva hex nos componentes.
 - O app é somente pt-BR. Envie `Accept-Language: pt_BR` (o backend compara o valor
   exato) e `observation` (não `obs`) nos alimentos.
-- O escopo do app é **somente leitura** para o plano: não adicione telas ou ações de criar,
-  editar ou excluir treino, agenda ou refeição. A gestão do plano acontece apenas no web.
-  Com vínculo ativo no domínio, o aviso "acesse a versão web" vira "Gerenciado por
-  <profissional>" (`GET /fitness/students/links`, alimentado pelo `StudentRepository`).
+- Cadastro do próprio plano no app: treinos (`feature/workouts/WorkoutForm*`) e
+  refeições (`feature/diet/DietForm*`) podem ser criados, editados e excluídos quando
+  não há profissional ativo no domínio. Profissionais editam apenas o próprio plano;
+  a gestão de alunos vinculados continua exclusiva do web. O gate usa
+  `GET /fitness/students/links` (`StudentRepository`) + as roles da sessão: com vínculo
+  ativo, a lista mostra "Gerenciado por <profissional>" e os formulários abrem em modo
+  somente leitura. Agenda semanal permanece sem cadastro no app.
+- A aba **Profissionais** (`feature/professionals/`) lista personal trainers e
+  nutricionistas ativos (`GET /fitness/professionals`) com busca por nome e filtro por
+  especialidade; por ora é somente listagem, sem convite.
 - Executar um treino é permitido: a tela de execução mostra o exercício atual e o
   cronômetro de descanso. O progresso fica apenas no app (`SharedPreferences`), não é
   enviado à API e precisa sobreviver a sair da tela ou encerrar o processo. A exceção é
@@ -115,9 +123,13 @@ O app contorna o que dá e o restante está registrado no TODO do backend:
   TACO (597 itens) mais um complemento curado de suplementos/industrializados (whey,
   barras, bebidas vegetais etc.), sincronizado por `code` no boot. A busca e a refeição
   também trazem `portion_label`/`portion_grams` (medida caseira de referência, ex.:
-  fatia = 25 g); a quantidade continua em gramas e o web usa a porção só como atalho.
+  fatia = 25 g); a quantidade continua em gramas e os clientes usam a porção só como atalho.
 - `GET /fitness/workout?id=` e `GET /fitness/diet/meal?id=` respondem 404 para id
   inexistente.
+- `GET /fitness/professionals` lista personal trainers e nutricionistas ativos
+  (`id`, `name`, `domains`) para o diretório do app. Agrega as roles `HEALTH_PERSONAL`
+  e `HEALTH_NUTRITIONIST` via `users` (`/internal/profiles/by-role`), exige chamada
+  autenticada pelo gateway e responde `503` se o serviço `users` falhar.
 - Existe vínculo aluno ↔ profissional com convites por e-mail (`/fitness/students`):
   o profissional usa `student_id` (nunca `user_id`) para ler/gravar o plano do aluno
   vinculado; o backend responde 403 quando o aluno tem profissional ativo no domínio.

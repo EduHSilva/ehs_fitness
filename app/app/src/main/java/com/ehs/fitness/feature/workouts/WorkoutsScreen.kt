@@ -1,5 +1,6 @@
 package com.ehs.fitness.feature.workouts
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,12 +17,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,13 +36,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ehs.fitness.core.ui.components.ConfirmDialog
 import com.ehs.fitness.core.ui.components.EmptyNote
+import com.ehs.fitness.core.ui.components.ErrorBanner
 import com.ehs.fitness.core.ui.components.IntroBanner
 import com.ehs.fitness.core.ui.components.LoadingScreen
 import com.ehs.fitness.core.ui.components.PageState
@@ -47,18 +58,27 @@ import com.ehs.fitness.domain.workouts.WorkoutFormat
 import com.ehs.fitness.ui.appViewModel
 
 @Composable
-fun WorkoutsScreen(onStartWorkout: (Int) -> Unit) {
+fun WorkoutsScreen(
+    onStartWorkout: (Int) -> Unit,
+    onCreateWorkout: () -> Unit,
+    onEditWorkout: (Int) -> Unit,
+) {
     val vm: WorkoutsViewModel = appViewModel {
         WorkoutsViewModel(
             it.workoutRepository,
             it.trainingRepository,
             it.studentRepository,
             it.loadOverrides,
+            it.sessionManager.session.value?.user?.roles.orEmpty(),
         )
     }
     val state by vm.state.collectAsStateWithLifecycle()
+    var pendingDelete by remember { mutableStateOf<Workout?>(null) }
 
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshTrainingState() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        vm.refreshTrainingState()
+        vm.refreshOnResume()
+    }
 
     RefreshableLazyColumn(
         isRefreshing = state.refreshing,
@@ -77,7 +97,11 @@ fun WorkoutsScreen(onStartWorkout: (Int) -> Unit) {
         }
 
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 OutlinedButton(
                     onClick = { vm.load() },
                     enabled = !state.loading,
@@ -87,15 +111,32 @@ fun WorkoutsScreen(onStartWorkout: (Int) -> Unit) {
                     Spacer(Modifier.size(6.dp))
                     Text("Atualizar")
                 }
+                if (state.canManage) {
+                    Button(
+                        onClick = onCreateWorkout,
+                        shape = RoundedCornerShape(9.dp),
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.size(6.dp))
+                        Text("Novo treino")
+                    }
+                }
             }
         }
 
         item {
             val manager = state.managedBy
             EmptyNote(
-                if (manager != null) "Gerenciado por $manager."
-                else "Para criar ou editar treinos, acesse a versão web do EHS Fitness.",
+                when {
+                    manager != null -> "Gerenciado por $manager."
+                    state.canManage -> "Crie, edite e organize seus treinos por aqui."
+                    else -> "Para criar ou editar treinos, acesse a versão web do EHS Fitness."
+                },
             )
+        }
+
+        state.actionError?.let { message ->
+            item { ErrorBanner(message) }
         }
 
         when {
@@ -113,7 +154,11 @@ fun WorkoutsScreen(onStartWorkout: (Int) -> Unit) {
             state.workouts.isEmpty() -> item {
                 PageState(
                     title = "Nenhum treino cadastrado",
-                    description = "O profissional responsável ainda não cadastrou treinos para você.",
+                    description = if (state.canManage) {
+                        "Crie seu primeiro treino para começar."
+                    } else {
+                        "O profissional responsável ainda não cadastrou treinos para você."
+                    },
                     icon = Icons.Filled.FitnessCenter,
                 )
             }
@@ -122,11 +167,29 @@ fun WorkoutsScreen(onStartWorkout: (Int) -> Unit) {
                     workout = workout,
                     expanded = state.expandedId == workout.id,
                     active = state.activeWorkoutId == workout.id,
+                    canManage = state.canManage,
+                    deleting = state.deletingId == workout.id,
                     onToggle = { vm.toggleExpanded(workout.id) },
                     onStart = { onStartWorkout(workout.id) },
+                    onEdit = { onEditWorkout(workout.id) },
+                    onDelete = { pendingDelete = workout },
                 )
             }
         }
+    }
+
+    pendingDelete?.let { workout ->
+        ConfirmDialog(
+            title = "Excluir treino",
+            message = "O treino \"${workout.name}\" será removido da sua biblioteca.",
+            confirmLabel = "Excluir",
+            destructive = true,
+            onConfirm = {
+                vm.delete(workout.id)
+                pendingDelete = null
+            },
+            onDismiss = { pendingDelete = null },
+        )
     }
 }
 
@@ -135,14 +198,18 @@ private fun WorkoutCard(
     workout: Workout,
     expanded: Boolean,
     active: Boolean,
+    canManage: Boolean,
+    deleting: Boolean,
     onToggle: () -> Unit,
     onStart: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, FitnessTheme.colors.border),
+        border = BorderStroke(1.dp, FitnessTheme.colors.border),
     ) {
         Column {
             Row(
@@ -216,6 +283,54 @@ private fun WorkoutCard(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                        }
+                    }
+                }
+
+                if (canManage) {
+                    HorizontalDivider(color = FitnessTheme.colors.border)
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = onEdit,
+                            enabled = !deleting,
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            modifier = Modifier.height(34.dp),
+                        ) {
+                            Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text("Editar", style = MaterialTheme.typography.labelMedium)
+                        }
+                        OutlinedButton(
+                            onClick = onDelete,
+                            enabled = !deleting,
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            modifier = Modifier.height(34.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = FitnessTheme.colors.danger,
+                            ),
+                        ) {
+                            if (deleting) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(14.dp),
+                                    strokeWidth = 2.dp,
+                                    color = FitnessTheme.colors.danger,
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Filled.DeleteOutline,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                            Spacer(Modifier.size(6.dp))
+                            Text("Excluir", style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }

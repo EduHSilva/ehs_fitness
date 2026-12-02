@@ -1,19 +1,24 @@
 package com.ehs.fitness.data.mappers
 
 import com.ehs.fitness.data.model.DailyTracking
+import com.ehs.fitness.data.model.ExerciseCatalogItem
+import com.ehs.fitness.data.model.FoodOption
 import com.ehs.fitness.data.model.ManagedLink
 import com.ehs.fitness.data.model.Meal
 import com.ehs.fitness.data.model.MealFood
+import com.ehs.fitness.data.model.Professional
 import com.ehs.fitness.data.model.TrackingConfig
 import com.ehs.fitness.data.model.TrackingDay
 import com.ehs.fitness.data.model.WeekDay
 import com.ehs.fitness.data.model.Workout
 import com.ehs.fitness.data.model.WorkoutExercise
 import com.ehs.fitness.data.remote.ExerciseDto
+import com.ehs.fitness.data.remote.FoodDto
 import com.ehs.fitness.data.remote.HistoryDto
 import com.ehs.fitness.data.remote.MealDto
 import com.ehs.fitness.data.remote.MealFoodDto
 import com.ehs.fitness.data.remote.MyLinkDto
+import com.ehs.fitness.data.remote.ProfessionalDto
 import com.ehs.fitness.data.remote.UserConfigDto
 import com.ehs.fitness.data.remote.WorkoutDto
 import com.ehs.fitness.data.remote.WorkoutWeekDayDto
@@ -51,6 +56,44 @@ object Mappers {
         workoutId = dto.workoutId,
         name = dto.name.orEmpty(),
     )
+
+    fun exerciseCatalog(dto: ExerciseDto): ExerciseCatalogItem? {
+        val id = dto.id ?: return null
+        return ExerciseCatalogItem(
+            id = id,
+            name = dto.name.orEmpty().ifBlank { "Exercício $id" },
+            bodyPart = dto.bodyPart.orEmpty(),
+            custom = dto.custom == true,
+        )
+    }
+
+    fun foodOption(dto: FoodDto): FoodOption? {
+        val id = dto.id ?: return null
+        return FoodOption(
+            id = id,
+            name = dto.name.orEmpty().ifBlank { "Alimento $id" },
+            calories = dto.calories ?: 0.0,
+            protein = dto.protein ?: 0.0,
+            carbs = dto.carbs ?: 0.0,
+            fat = dto.fat ?: 0.0,
+            fiber = dto.fiber ?: 0.0,
+            portionLabel = dto.portionLabel.orEmpty(),
+            portionGrams = dto.portionGrams ?: 0.0,
+        )
+    }
+
+    fun professional(dto: ProfessionalDto): Professional? {
+        val id = dto.id.trim().takeIf { it.isNotEmpty() } ?: return null
+        val domains = dto.domains
+            .map { it.trim().uppercase() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        return Professional(
+            id = id,
+            name = dto.name.orEmpty().trim().ifBlank { "Profissional" },
+            domains = domains,
+        )
+    }
 
     fun mealFood(dto: MealFoodDto): MealFood? {
         val id = dto.foodId ?: dto.tagId ?: dto.food?.id ?: return null

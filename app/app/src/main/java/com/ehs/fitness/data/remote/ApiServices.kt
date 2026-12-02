@@ -2,6 +2,7 @@ package com.ehs.fitness.data.remote
 
 import com.ehs.fitness.core.network.Envelope
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -29,6 +30,24 @@ interface WorkoutApi {
     @GET("fitness/workouts/week")
     suspend fun week(): Envelope<List<WorkoutWeekDayDto>>
 
+    @GET("fitness/workout/exercises")
+    suspend fun exercises(): Envelope<List<ExerciseDto>>
+
+    @POST("fitness/workout")
+    suspend fun create(@Body body: SaveWorkoutRequest): Envelope<WorkoutDto>
+
+    @PUT("fitness/workout")
+    suspend fun update(@Query("id") id: Int, @Body body: SaveWorkoutRequest): Envelope<WorkoutDto>
+
+    @DELETE("fitness/workout")
+    suspend fun delete(@Query("id") id: Int): Envelope<WorkoutDto>
+
+    @POST("fitness/workout/exercises")
+    suspend fun createExercise(@Body body: ExerciseRequest): Envelope<ExerciseDto>
+
+    @PUT("fitness/workout/exercises")
+    suspend fun updateExercise(@Query("id") id: Int, @Body body: ExerciseRequest): Envelope<ExerciseDto>
+
     @PUT("fitness/workout/load")
     suspend fun updateLoad(@Body body: UpdateWorkoutLoadRequest): Envelope<WorkoutDto>
 }
@@ -36,11 +55,28 @@ interface WorkoutApi {
 interface DietApi {
     @GET("fitness/diet/meals")
     suspend fun meals(): Envelope<List<MealDto>>
+
+    @GET("fitness/diet/meal/food")
+    suspend fun searchFoods(@Query("query") query: String): Envelope<List<FoodDto>>
+
+    @POST("fitness/diet/meal")
+    suspend fun create(@Body body: SaveMealRequest): Envelope<MealDto>
+
+    @PUT("fitness/diet/meal")
+    suspend fun update(@Query("id") id: Int, @Body body: SaveMealRequest): Envelope<MealDto>
+
+    @DELETE("fitness/diet/meal")
+    suspend fun delete(@Query("id") id: Int): Envelope<MealDto>
 }
 
 interface StudentApi {
     @GET("fitness/students/links")
     suspend fun links(): Envelope<List<MyLinkDto>>
+}
+
+interface ProfessionalApi {
+    @GET("fitness/professionals")
+    suspend fun list(): Envelope<List<ProfessionalDto>>
 }
 
 interface TrackingApi {

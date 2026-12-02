@@ -9,12 +9,14 @@ import com.ehs.fitness.core.session.SessionManager
 import com.ehs.fitness.core.settings.AppSettings
 import com.ehs.fitness.data.remote.AuthApi
 import com.ehs.fitness.data.remote.DietApi
+import com.ehs.fitness.data.remote.ProfessionalApi
 import com.ehs.fitness.data.remote.StudentApi
 import com.ehs.fitness.data.remote.TrackingApi
 import com.ehs.fitness.data.remote.WorkoutApi
 import com.ehs.fitness.data.repository.AuthRepository
 import com.ehs.fitness.data.repository.DietRepository
 import com.ehs.fitness.data.repository.LoadOverrideRepository
+import com.ehs.fitness.data.repository.ProfessionalRepository
 import com.ehs.fitness.data.repository.StudentRepository
 import com.ehs.fitness.data.repository.TrackingRepository
 import com.ehs.fitness.data.repository.TrainingSessionRepository
@@ -40,6 +42,7 @@ class AppContainer(context: Context) {
     val workoutRepository = WorkoutRepository(retrofit.create(WorkoutApi::class.java))
     val dietRepository = DietRepository(retrofit.create(DietApi::class.java))
     val studentRepository = StudentRepository(retrofit.create(StudentApi::class.java))
+    val professionalRepository = ProfessionalRepository(retrofit.create(ProfessionalApi::class.java))
     val trackingRepository = TrackingRepository(retrofit.create(TrackingApi::class.java))
     val trainingRepository = TrainingSessionRepository(prefs, json)
     val loadOverrides = LoadOverrideRepository(prefs, sessionManager, json)

@@ -68,6 +68,23 @@ object WorkoutFormat {
         return BODY_PART_LABELS[value.lowercase(PT_BR)] ?: value
     }
 
+    /** Grupos musculares na ordem usada pelo formulário (cardio por último). */
+    fun bodyPartOptions(): List<Pair<String, String>> =
+        BODY_PART_ORDER.map { it to bodyPartLabel(it) }
+
+    private val BODY_PART_ORDER = listOf(
+        "chest",
+        "back",
+        "upper legs",
+        "lower legs",
+        "shoulders",
+        "upper arms",
+        "lower arms",
+        "waist",
+        "neck",
+        "cardio",
+    )
+
     /** "0:45", "1:05": usado pelo cronômetro de descanso. */
     fun countdown(seconds: Int): String {
         val safe = seconds.coerceAtLeast(0)

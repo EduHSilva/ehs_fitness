@@ -62,6 +62,30 @@ data class ExerciseDto(
     @SerialName("rest_seconds") val restSeconds: Int? = null,
     @SerialName("duration_seconds") val durationSeconds: Int? = null,
     val notes: String? = null,
+    val custom: Boolean? = null,
+)
+
+@Serializable
+data class SaveWorkoutRequest(
+    val name: String,
+    val exercises: List<SaveWorkoutExerciseRequest>,
+)
+
+@Serializable
+data class SaveWorkoutExerciseRequest(
+    @SerialName("exercise_id") val exerciseId: Int,
+    val series: Int,
+    val repetitions: Int,
+    val load: Double? = null,
+    @SerialName("rest_seconds") val restSeconds: Int? = null,
+    @SerialName("duration_seconds") val durationSeconds: Int? = null,
+    val notes: String = "",
+)
+
+@Serializable
+data class ExerciseRequest(
+    val name: String,
+    @SerialName("body_part") val bodyPart: String,
 )
 
 @Serializable
@@ -135,6 +159,34 @@ data class UpdateHistoryRequest(
 data class FoodDto(
     val id: Int? = null,
     val name: String? = null,
+    val calories: Double? = null,
+    val protein: Double? = null,
+    val carbs: Double? = null,
+    val fat: Double? = null,
+    val fiber: Double? = null,
+    @SerialName("portion_label") val portionLabel: String? = null,
+    @SerialName("portion_grams") val portionGrams: Double? = null,
+)
+
+@Serializable
+data class SaveMealRequest(
+    val name: String,
+    val hour: String,
+    val foods: List<MealFoodRequest>,
+)
+
+@Serializable
+data class MealFoodRequest(
+    @SerialName("food_id") val foodId: Int,
+    val quantity: Int,
+    val observation: String,
+)
+
+@Serializable
+data class ProfessionalDto(
+    val id: String = "",
+    val name: String = "",
+    val domains: List<String> = emptyList(),
 )
 
 @Serializable

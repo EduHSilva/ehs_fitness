@@ -16,8 +16,12 @@
   treinos, agenda e dieta; o personal trainer e o nutricionista gerenciam os alunos
   vinculados. Nas telas de plano e acompanhamento o profissional alterna o aluno
   consultado por um seletor, com o próprio usuário selecionado por padrão.
-- **App Android** é um MVP de consulta para o aluno: exibe início, treinos, agenda,
-  dieta e perfil. Não cria, edita nem exclui plano. A gestão acontece apenas no web.
+- **App Android** cobre consulta e execução para o aluno (início, treinos, agenda,
+  dieta, registros, perfil e diretório de profissionais) e o cadastro do **próprio**
+  plano quando não há profissional ativo no domínio: treinos e refeições podem ser
+  criados, editados e excluídos no app pelo aluno sem vínculo e pelo próprio
+  profissional. A agenda semanal e a gestão de alunos vinculados continuam exclusivas
+  do web.
 - O servidor não distingue o tipo de cliente. O modo somente leitura do app é regra de
   interface; a autorização real continua sendo validada pela API.
 
@@ -103,10 +107,11 @@
 - A ordem dos exercícios no treino é definida no cadastro (`position`) e preservada na
   leitura; o app executa os exercícios nessa ordem.
 - O descanso entre séries é definido por exercício, em segundos (`rest_seconds`), no
-  cadastro do treino no web; o app usa esse valor no cronômetro de execução.
+  cadastro do treino (web ou app); o app usa esse valor no cronômetro de execução.
 - Cardio é prescrito por tempo em `duration_seconds` (0 = exercício de séries e
-  repetições). No cadastro web o cardio usa duração em **minutos** e assume 1 série/0
-  repetições; a execução no app mostra uma etapa única por tempo em vez de séries.
+  repetições). No cadastro (web e app) o cardio usa duração em **minutos** e assume
+  1 série/0 repetições; a execução no app mostra uma etapa única por tempo em vez de
+  séries.
 - Não há status/ciclo de vida do treino. Padrão da interface: 3 séries × 12 repetições.
 - Só o aluno autorizado ou o profissional do domínio edita/exclui.
 - Durante a execução no app, a carga do exercício atual pode ser ajustada. O ajuste é
@@ -163,12 +168,24 @@
 - O app também expõe a tela Registros (calendário mensal, filtros, minutos de cardio por
   dia e média por dia de cardio); cada aluno vê apenas os próprios registros.
 
-## App Android (MVP)
+## App Android
 
-- Telas de consulta: início, treinos, agenda semanal, alimentação, registros e perfil;
-  além delas, a tela de execução do treino.
-- Não há botões ou rotas de criar, editar ou excluir treino, agenda ou refeição, nem
-  formulários de exercício/alimento.
+- Telas: início, treinos, agenda semanal, alimentação, registros, profissionais e
+  perfil; além delas, execução do treino e os formulários de treino e refeição.
+- **Cadastro do próprio plano**: o aluno sem profissional no domínio e o próprio
+  profissional criam, editam e excluem treinos (com exercícios do catálogo, incluindo
+  cardio em minutos, reordenação e exercício próprio) e refeições (busca de alimento,
+  quantidade em gramas, observação e atalho de porção caseira). A exclusão pede
+  confirmação.
+- **Somente leitura com vínculo ativo**: personal ativo bloqueia a edição de treinos;
+  nutricionista ativo bloqueia a edição de refeições. A lista mostra "Gerenciado por
+  <profissional>" e esconde criar/editar/excluir. O gate usa
+  `GET /fitness/students/links` + as roles da sessão; contas de profissional recebem
+  `403` no endpoint de vínculos e continuam podendo editar o próprio plano. A agenda
+  semanal permanece somente leitura no app.
+- A aba **Profissionais** lista personal trainers e nutricionistas ativos
+  (`GET /fitness/professionals`), com busca por nome e filtro por especialidade. Por ora
+  é somente listagem; convites continuam no web.
 - Perfil continua permitindo nome, tema, política de privacidade, troca de senha e sair.
 - O app permite **executar** um treino: mostra o exercício e a série atuais e inicia o
   cronômetro de descanso ao concluir a série. Cardio aparece como uma etapa única por
@@ -183,18 +200,19 @@
   com os campos separados). O cartão mostra os dois como status somente leitura e leva à
   tela Registros, que lista o mês corrente com calendário, minutos de cardio por dia e
   estatísticas com a média por dia de cardio.
-- Profissionais usam o web para gestão. Se entrarem no app, veem apenas os próprios
-  dados, sem superfície de gestão. Contas com `HEALTH_USER` + role de profissional
-  continuam sendo alunos no app.
+- Profissionais editam o próprio plano no app (treinos para personal; refeições para
+  nutricionista; ambos quando têm as duas roles). A gestão de alunos vinculados e os
+  convites continuam no web. Contas com `HEALTH_USER` + role de profissional continuam
+  sendo alunos no app e seguem o mesmo gate de vínculo.
 - O app usa `GET /fitness/students/links` para trocar o aviso "acesse a versão web" por
-  "Gerenciado por <profissional>" no domínio com vínculo ativo (personal → treinos e
-  agenda; nutricionista → dieta). Sem vínculo, o aviso continua sendo a referência ao web.
+  "Gerenciado por <profissional>" no domínio com vínculo ativo (personal → treinos;
+  nutricionista → dieta) e esconder as ações de gestão. Sem consulta de vínculos, o
+  aluno permanece somente leitura por segurança; o profissional continua podendo editar
+  o próprio plano.
 - Convites, aceite/recusa e encerramento de vínculo são feitos no web; o app não gerencia
-  vínculos.
-- A remoção do CRUD do app só pode acontecer depois que o web tiver paridade de agenda,
-  edição e exclusão, para não perder capacidade de gestão.
+  vínculos. A agenda semanal também é gerida apenas no web.
 
-## Contrato do backend (atualizado em 2026-11-18)
+## Contrato do backend (atualizado em 2026-12-02)
 
 Rotas expostas pelo gateway em `/fitness/**` (Swagger em `/fitness/swagger/index.html`).
 `student_id` é opcional nas rotas de plano: ausente = o próprio usuário do token.
@@ -209,6 +227,9 @@ Rotas expostas pelo gateway em `/fitness/**` (Swagger em `/fitness/swagger/index
   (`link_id`, `domain`, `professional_id`, `professional_name`, `goal`, `since`);
   `403` para conta sem `HEALTH_USER`, lista vazia sem vínculos. É o que permite ao web
   esconder o CRUD antes do 403 e ao app indicar quem gerencia o plano.
+- `GET /fitness/professionals` — diretório autenticado de personal trainers e
+  nutricionistas ativos (`id`, `name`, `domains[]`), agregando
+  `/internal/profiles/by-role` do serviço `users`; `503` se o `users` falhar.
 - `GET /fitness/students/{link_id}` — cartão do vínculo (próprio profissional ou aluno).
 - `PATCH /fitness/students/links/{link_id}` — profissional dono edita `{goal}`.
 - `DELETE /fitness/students/links/{link_id}` — qualquer lado encerra o vínculo ativo.
@@ -221,6 +242,15 @@ Rotas expostas pelo gateway em `/fitness/**` (Swagger em `/fitness/swagger/index
 - `POST /fitness/students/invites/accept` e `/decline` — body `{token}`. O aceite exige
   conta ativa com `HEALTH_USER` e o e-mail convidado; aluno já vinculado no domínio
   recebe `409`.
+- Treino: `POST /fitness/workout` cria e `PUT`/`DELETE /fitness/workout?id=` atualiza e
+  exclui, com `{name, exercises[]}`; cada exercício envia `exercise_id`, `series`,
+  `repetitions`, `load?`, `rest_seconds?`, `duration_seconds?` e `notes` (cardio assume
+  1 série/0 repetições). `POST`/`PUT /fitness/workout/exercises` mantém a biblioteca
+  própria de exercícios.
+- Refeição: `POST /fitness/diet/meal` cria e `PUT`/`DELETE /fitness/diet/meal?id=`
+  atualiza e exclui, com `{name, hour, foods[]}`; cada alimento envia `food_id`,
+  `quantity` (gramas) e `observation`. `GET /fitness/diet/meal/food?query=` busca no
+  catálogo global.
 - Convite por e-mail via RabbitMQ (`FITNESS_INVITE`); o e-mail pode não ter conta ainda
   (o `student_id` é preenchido só quando a conta existe ou no aceite). Prazo padrão de
   7 dias (`FITNESS_INVITE_TTL_HOURS`), com expiração automática.
@@ -243,11 +273,13 @@ Rotas expostas pelo gateway em `/fitness/**` (Swagger em `/fitness/swagger/index
   navegador a `PATCH /fitness/students/links/:id`.
 - Swagger (`fitness/docs`) regenerado em 2026-11-18: inclui `duration_seconds`,
   `student_id` na configuração, `GET /students/links` e `direction` nos convites.
+  `GET /professionals` entrou depois (2026-12-02).
 
 ## Pendências de implementação
 
-Os clientes já seguem o contrato acima (web como superfície de gestão, app somente
-leitura com "Gerenciado por"). Continuam abertos:
+Os clientes seguem o contrato acima: o web é a superfície de gestão dos alunos
+vinculados; o app gerencia o próprio plano e entra em somente leitura com
+"Gerenciado por" quando há vínculo ativo. Continuam abertos:
 
 - Hábitos: fora do MVP atual (treinos, dieta e profissionais). A tela web deve ser
   removida/ocultada até o produto priorizar e existir contrato.

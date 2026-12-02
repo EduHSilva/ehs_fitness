@@ -84,3 +84,31 @@ data class ManagedLink(
     val domain: String,
     val professionalName: String,
 )
+
+/** Exercício disponível no catálogo para montar um treino. */
+data class ExerciseCatalogItem(
+    val id: Int,
+    val name: String,
+    val bodyPart: String = "",
+    val custom: Boolean = false,
+)
+
+/** Alimento do catálogo (macros por 100 g) usado no formulário de refeição. */
+data class FoodOption(
+    val id: Int,
+    val name: String,
+    val calories: Double = 0.0,
+    val protein: Double = 0.0,
+    val carbs: Double = 0.0,
+    val fat: Double = 0.0,
+    val fiber: Double = 0.0,
+    val portionLabel: String = "",
+    val portionGrams: Double = 0.0,
+)
+
+/** Profissional listado no diretório (`domains`: PERSONAL e/ou NUTRITIONIST). */
+data class Professional(
+    val id: String,
+    val name: String,
+    val domains: List<String> = emptyList(),
+)

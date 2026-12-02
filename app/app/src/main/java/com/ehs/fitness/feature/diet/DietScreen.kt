@@ -16,8 +16,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,11 +32,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ehs.fitness.core.ui.components.ConfirmDialog
 import com.ehs.fitness.core.ui.components.EmptyNote
+import com.ehs.fitness.core.ui.components.ErrorBanner
 import com.ehs.fitness.core.ui.components.IntroBanner
 import com.ehs.fitness.core.ui.components.LoadingScreen
 import com.ehs.fitness.core.ui.components.PageState
@@ -43,9 +56,21 @@ import com.ehs.fitness.domain.diet.NutritionFormat
 import com.ehs.fitness.ui.appViewModel
 
 @Composable
-fun DietScreen() {
-    val vm: DietViewModel = appViewModel { DietViewModel(it.dietRepository, it.studentRepository) }
+fun DietScreen(
+    onCreateMeal: () -> Unit,
+    onEditMeal: (Int) -> Unit,
+) {
+    val vm: DietViewModel = appViewModel {
+        DietViewModel(
+            it.dietRepository,
+            it.studentRepository,
+            it.sessionManager.session.value?.user?.roles.orEmpty(),
+        )
+    }
     val state by vm.state.collectAsStateWithLifecycle()
+    var pendingDelete by remember { mutableStateOf<Meal?>(null) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshOnResume() }
 
     RefreshableLazyColumn(
         isRefreshing = state.refreshing,
@@ -58,13 +83,17 @@ fun DietScreen() {
             IntroBanner(
                 eyebrow = "Seu plano alimentar",
                 title = "Alimentação",
-                description = "Consulte as refeições planejadas para a sua rotina.",
+                description = "Consulte e organize as refeições da sua rotina.",
                 icon = Icons.Filled.Restaurant,
             )
         }
 
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 OutlinedButton(
                     onClick = { vm.load() },
                     enabled = !state.loading,
@@ -74,15 +103,29 @@ fun DietScreen() {
                     Spacer(Modifier.size(6.dp))
                     Text("Atualizar")
                 }
+                if (state.canManage) {
+                    Button(onClick = onCreateMeal, shape = RoundedCornerShape(9.dp)) {
+                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.size(6.dp))
+                        Text("Nova refeição")
+                    }
+                }
             }
         }
 
         item {
             val manager = state.managedBy
             EmptyNote(
-                if (manager != null) "Gerenciado por $manager."
-                else "Para alterar a dieta, acesse a versão web do EHS Fitness.",
+                when {
+                    manager != null -> "Gerenciado por $manager."
+                    state.canManage -> "Crie, edite e organize suas refeições por aqui."
+                    else -> "Para alterar a dieta, acesse a versão web do EHS Fitness."
+                },
             )
+        }
+
+        state.actionError?.let { message ->
+            item { ErrorBanner(message) }
         }
 
         when {
@@ -100,19 +143,49 @@ fun DietScreen() {
             state.meals.isEmpty() -> item {
                 PageState(
                     title = "Nenhuma refeição cadastrada",
-                    description = "O profissional responsável ainda não cadastrou refeições para você.",
+                    description = if (state.canManage) {
+                        "Crie sua primeira refeição para começar."
+                    } else {
+                        "O profissional responsável ainda não cadastrou refeições para você."
+                    },
                     icon = Icons.Filled.Restaurant,
                 )
             }
             else -> items(state.meals, key = { it.id }) { meal ->
-                MealCard(meal)
+                MealCard(
+                    meal = meal,
+                    canManage = state.canManage,
+                    deleting = state.deletingId == meal.id,
+                    onEdit = { onEditMeal(meal.id) },
+                    onDelete = { pendingDelete = meal },
+                )
             }
         }
+    }
+
+    pendingDelete?.let { meal ->
+        ConfirmDialog(
+            title = "Excluir refeição",
+            message = "A refeição \"${meal.name}\" será removida do seu plano.",
+            confirmLabel = "Excluir",
+            destructive = true,
+            onConfirm = {
+                vm.delete(meal.id)
+                pendingDelete = null
+            },
+            onDismiss = { pendingDelete = null },
+        )
     }
 }
 
 @Composable
-private fun MealCard(meal: Meal) {
+private fun MealCard(
+    meal: Meal,
+    canManage: Boolean,
+    deleting: Boolean,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -192,6 +265,55 @@ private fun MealCard(meal: Meal) {
                                 color = FitnessTheme.colors.subtle,
                             )
                         }
+                    }
+                }
+            }
+
+            if (canManage) {
+                Spacer(Modifier.height(10.dp))
+                HorizontalDivider(color = FitnessTheme.colors.border)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = onEdit,
+                        enabled = !deleting,
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier.height(34.dp),
+                    ) {
+                        Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.size(6.dp))
+                        Text("Editar", style = MaterialTheme.typography.labelMedium)
+                    }
+                    OutlinedButton(
+                        onClick = onDelete,
+                        enabled = !deleting,
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier.height(34.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = FitnessTheme.colors.danger,
+                        ),
+                    ) {
+                        if (deleting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(14.dp),
+                                strokeWidth = 2.dp,
+                                color = FitnessTheme.colors.danger,
+                            )
+                        } else {
+                            Icon(
+                                Icons.Filled.DeleteOutline,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                        Spacer(Modifier.size(6.dp))
+                        Text("Excluir", style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }

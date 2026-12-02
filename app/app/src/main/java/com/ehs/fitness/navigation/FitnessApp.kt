@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -67,11 +68,14 @@ import com.ehs.fitness.core.ui.theme.FitnessTheme
 import com.ehs.fitness.feature.auth.AuthScreen
 import com.ehs.fitness.feature.auth.BrandMark
 import com.ehs.fitness.feature.auth.SessionViewModel
+import com.ehs.fitness.feature.diet.DietFormScreen
 import com.ehs.fitness.feature.diet.DietScreen
 import com.ehs.fitness.feature.history.HistoryScreen
 import com.ehs.fitness.feature.home.HomeScreen
+import com.ehs.fitness.feature.professionals.ProfessionalsScreen
 import com.ehs.fitness.feature.profile.ProfileScreen
 import com.ehs.fitness.feature.workouts.TrainingScreen
+import com.ehs.fitness.feature.workouts.WorkoutFormScreen
 import com.ehs.fitness.feature.workouts.WeekPlanScreen
 import com.ehs.fitness.feature.workouts.WorkoutsScreen
 import com.ehs.fitness.ui.appViewModel
@@ -88,12 +92,13 @@ private val drawerDestinations = listOf(
     Destination(Routes.WORKOUTS, Icons.Filled.FitnessCenter, "Treinos"),
     Destination(Routes.WEEK, Icons.Filled.CalendarMonth, "Agenda semanal"),
     Destination(Routes.DIET, Icons.Filled.Restaurant, "Alimentação"),
+    Destination(Routes.PROFESSIONALS, Icons.Filled.PersonSearch, "Profissionais"),
     Destination(Routes.HISTORY, Icons.Filled.EventAvailable, "Registros"),
     Destination(Routes.PROFILE, Icons.Filled.Person, "Perfil"),
 )
 
 private val bottomDestinations = drawerDestinations.filter {
-    it.route in setOf(Routes.HOME, Routes.WORKOUTS, Routes.WEEK, Routes.DIET)
+    it.route in setOf(Routes.HOME, Routes.WORKOUTS, Routes.WEEK, Routes.DIET, Routes.PROFESSIONALS)
 }
 
 @Composable
@@ -126,18 +131,26 @@ private fun MainScaffold(user: AuthUser, onLogout: () -> Unit) {
         }
     }
 
+    val formRoute = route == Routes.TRAINING ||
+        route == Routes.WORKOUT_FORM ||
+        route == Routes.MEAL_FORM
+
     val title = when (route) {
         Routes.WORKOUTS -> "Treinos"
         Routes.WEEK -> "Agenda semanal"
         Routes.DIET -> "Alimentação"
+        Routes.PROFESSIONALS -> "Profissionais"
         Routes.HISTORY -> "Registros"
         Routes.PROFILE -> "Perfil"
         Routes.TRAINING -> "Execução"
+        Routes.WORKOUT_FORM -> "Treino"
+        Routes.MEAL_FORM -> "Refeição"
         else -> "Início"
     }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
+        gesturesEnabled = !formRoute,
         drawerContent = {
             FitnessDrawer(
                 user = user,
@@ -156,7 +169,7 @@ private fun MainScaffold(user: AuthUser, onLogout: () -> Unit) {
                 TopAppBar(
                     title = { Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) },
                     navigationIcon = {
-                        if (route == Routes.TRAINING) {
+                        if (formRoute) {
                             IconButton(onClick = { navController.navigateUp() }) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
                             }
@@ -227,6 +240,28 @@ private fun MainScaffold(user: AuthUser, onLogout: () -> Unit) {
                             onStartWorkout = { workoutId ->
                                 navController.navigate(Routes.training(workoutId))
                             },
+                            onCreateWorkout = {
+                                navController.navigate(Routes.workoutForm())
+                            },
+                            onEditWorkout = { workoutId ->
+                                navController.navigate(Routes.workoutForm(workoutId))
+                            },
+                        )
+                    }
+                    composable(
+                        route = Routes.WORKOUT_FORM,
+                        arguments = listOf(
+                            navArgument(Routes.WORKOUT_FORM_ID_ARG) {
+                                type = NavType.IntType
+                                defaultValue = -1
+                            },
+                        ),
+                    ) { entry ->
+                        WorkoutFormScreen(
+                            workoutId = entry.arguments
+                                ?.getInt(Routes.WORKOUT_FORM_ID_ARG)
+                                ?.takeIf { it > 0 },
+                            onClose = { navController.popBackStack() },
                         )
                     }
                     composable(
@@ -244,7 +279,29 @@ private fun MainScaffold(user: AuthUser, onLogout: () -> Unit) {
                         WeekPlanScreen()
                     }
                     composable(Routes.DIET) {
-                        DietScreen()
+                        DietScreen(
+                            onCreateMeal = { navController.navigate(Routes.mealForm()) },
+                            onEditMeal = { mealId -> navController.navigate(Routes.mealForm(mealId)) },
+                        )
+                    }
+                    composable(
+                        route = Routes.MEAL_FORM,
+                        arguments = listOf(
+                            navArgument(Routes.MEAL_FORM_ID_ARG) {
+                                type = NavType.IntType
+                                defaultValue = -1
+                            },
+                        ),
+                    ) { entry ->
+                        DietFormScreen(
+                            mealId = entry.arguments
+                                ?.getInt(Routes.MEAL_FORM_ID_ARG)
+                                ?.takeIf { it > 0 },
+                            onClose = { navController.popBackStack() },
+                        )
+                    }
+                    composable(Routes.PROFESSIONALS) {
+                        ProfessionalsScreen()
                     }
                     composable(Routes.HISTORY) {
                         HistoryScreen()
