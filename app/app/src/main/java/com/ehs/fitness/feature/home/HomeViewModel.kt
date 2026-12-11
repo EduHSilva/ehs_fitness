@@ -9,6 +9,7 @@ import com.ehs.fitness.data.model.TrackingConfig
 import com.ehs.fitness.data.model.Workout
 import com.ehs.fitness.data.repository.DietRepository
 import com.ehs.fitness.data.repository.TrackingRepository
+import com.ehs.fitness.data.repository.WorkoutLogRepository
 import com.ehs.fitness.data.repository.WorkoutRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,7 @@ class HomeViewModel(
     private val workoutRepository: WorkoutRepository,
     private val dietRepository: DietRepository,
     private val trackingRepository: TrackingRepository,
+    private val workoutLogs: WorkoutLogRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
@@ -45,6 +47,9 @@ class HomeViewModel(
         viewModelScope.launch {
             if (!silent) _state.update { it.copy(loading = true, error = null) }
             else _state.update { it.copy(refreshing = true) }
+            // Reenvia mudanças de carga que ficaram na fila local (best-effort, sem
+            // segurar o carregamento do painel).
+            viewModelScope.launch { workoutLogs.flushPending() }
             val workouts = attempt { workoutRepository.workouts() }
             val meals = attempt { dietRepository.meals() }
             val config = attempt { trackingRepository.config() }

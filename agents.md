@@ -89,6 +89,13 @@ Regras para Kotlin/Compose:
   (`PUT /fitness/workout/load`), a carga também vai para o plano e o ajuste local é
   dispensado; com profissional ativo (`403`) ou sem conexão, o ajuste permanece apenas
   no app, com aviso na tela.
+- Ao concluir a execução, o app grava o registro do dia (`WorkoutLogRepository` →
+  `PUT /fitness/workout/log`): upsert idempotente por aluno + data, com `workout_id`,
+  cardio e notas. O ajuste de carga que muda o valor também vira delta
+  (`POST /fitness/workout/log/load`), independente do resultado do
+  `PUT /fitness/workout/load`; sem conexão o delta fica numa fila em `SharedPreferences`
+  (`LoadChangeQueueRepository`) e é reenviado ao abrir o início ou concluir outro treino.
+  As regras puras da fila/deduplicação estão em `domain/workouts/LoadChanges.kt`.
 - Cardio é uma etapa única por tempo (`duration_seconds`), nunca séries × repetições.
 - O acompanhamento diário (creatina, treino e cardio em minutos) é definido no web
   (`GET/PUT /fitness/config/user`); o app registra e exibe
@@ -98,7 +105,10 @@ Regras para Kotlin/Compose:
   escrito apenas pelo aluno; o profissional com vínculo ativo lê os registros em modo
   somente leitura (`GET /fitness/config/history?from=&to=&student_id=`). O app expõe a
   tela Registros (calendário mensal, filtro por tipo, minutos de cardio por dia e média
-  por dia de cardio) com os tipos ativos na configuração.
+  por dia de cardio) com os tipos ativos na configuração. O registro de treino
+  (`/fitness/workout/log` + deltas de carga) é complementar a este acompanhamento: ele
+  guarda qual treino foi feito no dia e a evolução de carga, enquanto `config/history`
+  segue sendo a fonte do cartão do início e da tela Registros.
 - Novas dependências entram em `app/gradle/libs.versions.toml` e são referenciadas por
   alias em `app/app/build.gradle.kts`.
 
@@ -148,6 +158,14 @@ O app contorna o que dá e o restante está registrado no TODO do backend:
   profissional com vínculo ativo; `GET /fitness/config/history` sem parâmetros responde
   404 sem registro no dia, e com `from`/`to` devolve a lista do intervalo (máx. 366 dias)
   e aceita `student_id` para leitura pelo profissional vinculado.
+- Registro de treino: `PUT /fitness/workout/log` (upsert diário, `date` ausente = hoje),
+  `GET /fitness/workout/log?date=` (404 sem registro), `GET /fitness/workout/logs` e
+  `GET /fitness/workout/log/loads` (`from`/`to`, máx. 366 dias). O aluno grava sempre os
+  próprios registros, inclusive com personal ativo (a regra do plano não vale aqui);
+  `student_id` de outro aluno responde `403`. A leitura aceita `student_id` para qualquer
+  profissional com vínculo ativo. `POST /fitness/workout/log/load` só cria linha quando a
+  carga muda (deduplicada contra a última mudança ou a carga do plano) e responde
+  `created: false` quando nada foi gravado.
 - `/users/auth/me` devolve `token: null`: os clientes preservam o token local até um 401.
 - Carga, descanso e observações são opcionais: campo vazio vai como `null` no payload.
 

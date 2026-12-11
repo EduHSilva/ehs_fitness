@@ -50,6 +50,12 @@ interface WorkoutApi {
 
     @PUT("fitness/workout/load")
     suspend fun updateLoad(@Body body: UpdateWorkoutLoadRequest): Envelope<WorkoutDto>
+
+    @PUT("fitness/workout/log")
+    suspend fun upsertLog(@Body body: UpsertWorkoutLogRequest): Envelope<WorkoutLogDto>
+
+    @POST("fitness/workout/log/load")
+    suspend fun createLoadChange(@Body body: CreateLoadChangeRequest): Envelope<LoadChangeDto>
 }
 
 interface DietApi {
