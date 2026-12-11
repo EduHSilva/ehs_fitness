@@ -24,6 +24,10 @@ export function portionHint(food: Portion) {
   return `1 ${label} ≈ ${grams} g`
 }
 
+export function portionAmountLabel(count: number, label: string) {
+  return count === 1 ? `1 ${label}` : `${count} ${pluralLabel(label)}`
+}
+
 export function portionShortcuts(food: Portion, max = 3): PortionShortcut[] {
   if (!hasPortion(food)) return []
   const grams = food.portion_grams ?? 0
@@ -33,7 +37,7 @@ export function portionShortcuts(food: Portion, max = 3): PortionShortcut[] {
     return {
       count,
       grams: Math.round(count * grams),
-      label: count === 1 ? `1 ${label}` : `${count} ${pluralLabel(label)}`
+      label: portionAmountLabel(count, label)
     }
   })
 }

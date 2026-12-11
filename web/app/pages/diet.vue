@@ -52,7 +52,12 @@ useSeoMeta({ title: 'Alimentação' })
     <main class="app-main module-page">
       <header class="app-topbar">
         <div><p>SEU PLANO ALIMENTAR</p><h1>Alimentação</h1></div><div class="topbar-actions">
-          <button
+          <NuxtLink
+            :to="{ path: '/shopping-list', query: $route.query }"
+            class="secondary-button"
+          >
+            <UIcon name="i-lucide-shopping-cart" /> Lista de compras
+          </NuxtLink><button
             v-if="!readOnly"
             class="secondary-button"
             @click="showForm = true"

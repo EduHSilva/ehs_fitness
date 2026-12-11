@@ -1011,6 +1011,23 @@ input[type=checkbox], input[type=radio] { accent-color: var(--color-primary); }
 .history-empty svg { width: 15px; height: 15px; }
 
 /* ============================================================
+   Lista de compras
+   ============================================================ */
+.shopping-periods { margin: 0 0 18px; }
+.shopping-periods small { color: var(--color-subtle); font-size: 10px; font-weight: 700; }
+.shopping-card { padding: 8px 18px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); box-shadow: var(--shadow-card); }
+.shopping-list { list-style: none; display: grid; gap: 0; margin: 0; padding: 0; }
+.shopping-list li { border-bottom: 1px solid var(--color-border); }
+.shopping-list li:last-child { border-bottom: 0; }
+.shopping-list label { display: flex; align-items: center; gap: 12px; padding: 13px 2px; cursor: pointer; }
+.shopping-list input { width: 18px; height: 18px; flex: none; accent-color: var(--color-primary); }
+.shopping-list span { display: grid; gap: 2px; min-width: 0; }
+.shopping-list b { color: var(--color-text); font-size: 13px; font-weight: 600; }
+.shopping-list small { color: var(--color-muted); font-size: 12px; }
+.shopping-list li.done b { color: var(--color-muted); text-decoration: line-through; }
+.shopping-list li.done small { opacity: .7; }
+
+/* ============================================================
    Alunos (área profissional)
    ============================================================ */
 .student-form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 12px; align-items: end; }

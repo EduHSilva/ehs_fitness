@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ active: 'home' | 'diet' | 'workouts' | 'agenda' | 'tracking' | 'history' | 'students' | 'profile' }>()
+defineProps<{ active: 'home' | 'diet' | 'shopping' | 'workouts' | 'agenda' | 'tracking' | 'history' | 'students' | 'profile' }>()
 
 const router = useRouter()
 const { isProfessional, clear } = useSession()
@@ -28,6 +28,10 @@ function logout() {
         to="/diet"
         :class="{ active: active === 'diet' }"
       ><UIcon name="i-lucide-utensils" /> Alimentacao</NuxtLink>
+      <NuxtLink
+        to="/shopping-list"
+        :class="{ active: active === 'shopping' }"
+      ><UIcon name="i-lucide-shopping-cart" /> Lista de compras</NuxtLink>
       <NuxtLink
         to="/workouts"
         :class="{ active: active === 'workouts' }"
