@@ -952,6 +952,57 @@ input[type=checkbox], input[type=radio] { accent-color: var(--color-primary); }
 .exercise-list { margin: 0; padding: 0 18px 12px; list-style: none; }
 .exercise-list li:last-child { border-bottom: 0; }
 
+/* ============================================================
+   Planos de treino (periodização)
+   ============================================================ */
+.plan-card { border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); box-shadow: var(--shadow-card); }
+.plan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 18px; }
+.plan-head h2 { margin: 0 0 6px; font-size: 17px; }
+.plan-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--color-muted); font-size: 12px; }
+.plan-status { padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .35px; text-transform: uppercase; }
+.plan-status.is-active { color: var(--color-success); background: var(--color-success-soft); }
+.plan-status.is-draft { color: var(--color-warning); background: var(--color-warning-soft); }
+.plan-status.is-ended { color: var(--color-muted); background: var(--color-surface-2); }
+.plan-actions { display: flex; flex: none; align-items: center; gap: 4px; }
+.plan-actions button { display: grid; place-items: center; min-width: 31px; height: 31px; padding: 0 7px; border: 0; border-radius: 7px; color: var(--color-muted); background: transparent; font-size: 12px; font-weight: 600; cursor: pointer; }
+.plan-actions button:hover:not(:disabled) { color: var(--color-primary); background: var(--color-primary-soft); }
+.plan-actions button:last-child:hover:not(:disabled) { color: var(--color-danger); background: var(--color-danger-soft); }
+.plan-actions button:disabled { opacity: .45; cursor: default; }
+.plan-actions svg { width: 16px; }
+.plan-actions button.activate-button { display: inline-flex; align-items: center; gap: 5px; padding: 0 11px; border: 1px solid var(--color-border); color: var(--color-primary-strong); }
+.plan-timeline { margin: 0; padding: 0 18px 16px; list-style: none; }
+.plan-timeline li { position: relative; display: grid; grid-template-columns: 12px 1fr; gap: 11px; padding-bottom: 13px; }
+.plan-timeline li::before { content: ''; position: absolute; top: 15px; bottom: 0; left: 4px; width: 2px; background: var(--color-border); }
+.plan-timeline li:last-child { padding-bottom: 0; }
+.plan-timeline li:last-child::before { display: none; }
+.plan-dot { width: 10px; height: 10px; margin-top: 5px; border-radius: 999px; background: var(--color-primary); }
+.plan-phase-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.plan-phase-head b { font: 600 13px var(--font-heading); }
+.plan-phase-head small { color: var(--color-muted); font-size: 11px; }
+.plan-phase-workouts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.plan-phase-workouts span { padding: 3px 8px; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-muted); background: var(--color-bg); font-size: 11px; }
+.plan-duration-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 4px 0 18px; }
+.plan-duration-row label { display: grid; gap: 7px; color: var(--color-muted); font-size: 12px; font-weight: 600; }
+.plan-duration-row input { width: 120px; height: 40px; padding: 0 12px; font-size: 14px; }
+.plan-duration-row small { padding-bottom: 11px; color: var(--color-muted); font-size: 12px; }
+.plan-form-phases { display: grid; gap: 12px; }
+.plan-form-phase { padding: 14px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg); }
+.plan-form-phase > label { margin-top: 10px; }
+.plan-phase-fields { display: grid; grid-template-columns: 1fr 110px 140px; gap: 10px; margin-top: 10px; }
+.plan-form-phase label { display: grid; gap: 6px; color: var(--color-muted); font-size: 11px; font-weight: 600; }
+.plan-form-phase input, .plan-form-phase select { height: 36px; padding: 0 9px; font-size: 13px; }
+.phase-hint { margin: 8px 0 0; color: var(--color-subtle); font-size: 11px; }
+.plan-workout-options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 9px; }
+.plan-workout-options button { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-muted); background: var(--color-surface); font-size: 11px; font-weight: 600; cursor: pointer; }
+.plan-workout-options button:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.plan-workout-options button.active { border-color: var(--color-primary); color: var(--color-primary-strong); background: var(--color-primary-soft); }
+.plan-workout-options svg { width: 12px; height: 12px; }
+.plan-workout-options small { color: var(--color-subtle); font-size: 11px; }
+.plan-add-phase { justify-content: flex-start; flex-wrap: wrap; }
+.plan-preview { margin-top: 18px; padding: 14px; border: 1px dashed var(--color-border-strong); border-radius: var(--radius-lg); }
+.plan-preview h3 { margin: 0 0 12px; color: var(--color-text); font: 600 14px var(--font-heading); }
+.plan-preview .plan-timeline { padding: 0; }
+
 .agenda-card { padding: 22px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); box-shadow: var(--shadow-card); }
 .agenda-list { display: grid; gap: 8px; margin-top: 16px; }
 .agenda-row { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 12px; padding: 9px 11px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); }

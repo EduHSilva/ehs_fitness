@@ -43,6 +43,7 @@
 | --- | --- | --- | --- | --- |
 | Ver o próprio plano / do aluno vinculado | Sim | Sim | Próprio + alunos | Próprio + alunos |
 | Criar, editar e excluir treino/agenda | Sim | Não | Próprio + alunos vinculados | Próprio (leitura dos alunos) |
+| Criar, editar e excluir plano de periodização | Sim | Não | Próprio + alunos vinculados | Próprio (leitura dos alunos) |
 | Criar, editar e excluir refeição | Sim | Não | Próprio (leitura dos alunos) | Próprio + alunos vinculados |
 | Listar/gerenciar alunos e convites | Não | Não | Sim | Sim |
 | Ver config e acompanhamento diário | Sim | Sim | Próprio + alunos (registros somente leitura) | Próprio + alunos (registros somente leitura) |
@@ -140,6 +141,35 @@
   dispensado. Aluno com profissional ativo recebe `403`: nesse caso (ou sem conexão) a
   carga continua valendo apenas no app, com aviso na tela.
 
+## Planos de treino (periodização)
+
+- O plano de treino é o macrocliclo do aluno: nome, data de início, duração em semanas e
+  status (`DRAFT`, `ACTIVE`, `ENDED`). A duração fica entre 1 e 104 semanas (90 dias ≈ 13
+  semanas); o plano nasce como rascunho e só entra em vigor ao ser ativado.
+- O plano pertence ao aluno (`student_id`) e registra o autor da última escrita
+  (`author_id`), como treinos e refeições. Nome é único por aluno.
+- Fases sequenciais tipadas: `ADAPTATION` (adaptação), `PROGRESSION` (progressão de carga)
+  e `DELOAD` (deload). Cada fase tem duração em semanas (1–52), ajuste de carga em %,
+  observação e os treinos da fase. No máximo 12 fases.
+- As fases não se sobrepõem: são encadeadas na ordem enviada e a soma das semanas deve ser
+  igual à duração do plano.
+- Ajuste de carga: entre `-60%` e `+50%`; o deload exige ajuste negativo e as demais fases
+  não podem reduzir a carga. O percentual incide sobre a carga dos exercícios dos treinos
+  da fase na execução (o app aplica localmente; o backend não reescreve os treinos).
+  Referência prática usada nos defaults: o deload reduz de 40% a 60% do volume/carga e a
+  progressão fica na faixa de 2,5% a 10% por semana.
+- Cada fase referencia treinos já cadastrados do aluno (`workout_ids`), sem duplicar
+  exercícios; excluir um treino remove o vínculo da fase e a fase mantém os demais.
+- No máximo **um plano ativo por aluno**: ativar um plano encerra o anterior (`ENDED` com
+  `ended_at`) na mesma transação; ativar o plano já ativo é idempotente.
+- Escrita segue a regra de propriedade: aluno sem personal ativo escreve o próprio plano;
+  personal com vínculo ativo escreve o do aluno vinculado; aluno com personal ativo recebe
+  `403`. Nutricionista não escreve planos (`403`) e lê o plano do aluno vinculado.
+- Leitura: o próprio aluno e qualquer profissional com vínculo ativo no domínio.
+- O web é a superfície de gestão (`/plans`). O app ainda não tem tela de planos nesta
+  entrega; o contrato abaixo já é o que o app vai consumir (consulta do plano ativo e das
+  fases).
+
 ## Dieta
 
 - Refeição: nome (único por aluno), horário e pelo menos um alimento.
@@ -234,7 +264,7 @@
 - Convites, aceite/recusa e encerramento de vínculo são feitos no web; o app não gerencia
   vínculos. A agenda semanal também é gerida apenas no web.
 
-## Contrato do backend (atualizado em 2026-12-02)
+## Contrato do backend (atualizado em 2026-12-11)
 
 Rotas expostas pelo gateway em `/fitness/**` (Swagger em `/fitness/swagger/index.html`).
 `student_id` é opcional nas rotas de plano: ausente = o próprio usuário do token.
@@ -286,6 +316,17 @@ Rotas expostas pelo gateway em `/fitness/**` (Swagger em `/fitness/swagger/index
   grava a carga de um exercício do treino (0 = sem carga) respeitando a mesma regra de
   escrita do plano (`400` carga/ids inválidos, `404` treino ou exercício inexistente,
   `403` aluno com profissional ativo).
+- Planos de periodização: `GET /fitness/plans` e `POST /fitness/plans` criam/listam;
+  `GET|PUT|DELETE /fitness/plans/{id}` detalham, substituem e excluem;
+  `POST /fitness/plans/{id}/activate` ativa. Body de escrita
+  `{name, start_date, duration_weeks, phases[{type, duration_weeks,
+  load_adjustment_percent, notes, workout_ids[]}]}`, com a ordem do array definindo a
+  sequência das fases. A resposta traz `status`, `current_week`, `end_date` e as fases com
+  `position`, datas derivadas (`start_date`/`end_date`), ajuste de carga e os treinos
+  vinculados (`id`, `name`, `dayOfWeek`). Erros: `400` para payload inválido, soma das
+  fases diferente da duração, nome repetido ou treino de outro aluno; `404` para plano ou
+  aluno fora do escopo; `403` para papel/vínculo inválido; `409` se a ativação concorrente
+  colidir com o plano ativo.
 - `GET/PUT /fitness/workouts/week` devolvem os 7 dias (`workoutId` nulo = descanso);
   cada dia agendado inclui `exercises` com os campos da técnica avançada; listas vazias
   voltam como `[]`; refeição expõe `food_id` e `food_name` (o legado
@@ -298,7 +339,7 @@ Rotas expostas pelo gateway em `/fitness/**` (Swagger em `/fitness/swagger/index
   navegador a `PATCH /fitness/students/links/:id`.
 - Swagger (`fitness/docs`) regenerado em 2026-11-18: inclui `duration_seconds`,
   `student_id` na configuração, `GET /students/links` e `direction` nos convites.
-  `GET /professionals` entrou depois (2026-12-02).
+  `GET /professionals` entrou depois (2026-12-02) e as rotas `/plans` em 2026-12-11.
 
 ## Pendências de implementação
 
@@ -306,6 +347,9 @@ Os clientes seguem o contrato acima: o web é a superfície de gestão dos aluno
 vinculados; o app gerencia o próprio plano e entra em somente leitura com
 "Gerenciado por" quando há vínculo ativo. Continuam abertos:
 
+- Planos de periodização no app: falta apenas a tela de consulta (plano ativo, fases e
+  treinos da fase) e o ajuste de carga por fase na execução; o contrato e o backend já
+  estão prontos.
 - Hábitos: fora do MVP atual (treinos, dieta e profissionais). A tela web deve ser
   removida/ocultada até o produto priorizar e existir contrato.
 - Cálculo de calorias/consistência no dashboard da home (a dieta mostra o total do dia;
