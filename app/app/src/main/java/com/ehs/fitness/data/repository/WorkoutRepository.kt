@@ -63,6 +63,12 @@ class WorkoutRepository(private val api: WorkoutApi) {
                 restSeconds = normalized.restSeconds?.takeIf { it > 0 },
                 durationSeconds = normalized.durationSeconds?.takeIf { it > 0 },
                 notes = normalized.notes,
+                technique = normalized.technique,
+                techniqueSets = normalized.techniqueSets,
+                dropPercent = normalized.dropPercent,
+                restPauseSeconds = normalized.restPauseSeconds,
+                restPauseReps = normalized.restPauseReps,
+                techniqueGroup = normalized.techniqueGroup,
             )
         },
     )

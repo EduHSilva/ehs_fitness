@@ -134,7 +134,7 @@ class WorkoutFormViewModel(
     }
 
     fun removeExercise(exerciseId: Int) {
-        _state.update { it.copy(exercises = it.exercises.filterNot { draft -> draft.exerciseId == exerciseId }) }
+        updateDrafts { drafts -> WorkoutDraft.remove(drafts, exerciseId) }
     }
 
     fun moveExercise(exerciseId: Int, offset: Int) {
@@ -143,6 +143,27 @@ class WorkoutFormViewModel(
             if (index < 0) it else it.copy(exercises = WorkoutDraft.move(it.exercises, index, offset))
         }
     }
+
+    /** Troca a técnica avançada do exercício (cardio permanece sem técnica). */
+    fun setTechnique(exerciseId: Int, technique: String) {
+        updateDrafts { drafts -> WorkoutDraft.applyTechnique(drafts, exerciseId, technique) }
+    }
+
+    fun pairBiSet(exerciseId: Int, partnerId: Int) {
+        updateDrafts { drafts -> WorkoutDraft.pairBiSet(drafts, exerciseId, partnerId) }
+    }
+
+    fun setTechniqueSets(exerciseId: Int, value: String) =
+        updateDraft(exerciseId) { it.copy(techniqueSets = digits(value)) }
+
+    fun setDropPercent(exerciseId: Int, value: String) =
+        updateDraft(exerciseId) { it.copy(dropPercent = digits(value)) }
+
+    fun setRestPauseSeconds(exerciseId: Int, value: String) =
+        updateDraft(exerciseId) { it.copy(restPauseSeconds = digits(value)) }
+
+    fun setRestPauseReps(exerciseId: Int, value: String) =
+        updateDraft(exerciseId) { it.copy(restPauseReps = digits(value)) }
 
     fun setSeries(exerciseId: Int, value: String) = updateDraft(exerciseId) { it.copy(series = digits(value)) }
 
@@ -158,13 +179,14 @@ class WorkoutFormViewModel(
     fun setNotes(exerciseId: Int, value: String) = updateDraft(exerciseId) { it.copy(notes = value) }
 
     private fun updateDraft(exerciseId: Int, transform: (ExerciseDraft) -> ExerciseDraft) {
+        updateDrafts { drafts ->
+            drafts.map { draft -> if (draft.exerciseId == exerciseId) transform(draft) else draft }
+        }
+    }
+
+    private fun updateDrafts(transform: (List<ExerciseDraft>) -> List<ExerciseDraft>) {
         _state.update { state ->
-            state.copy(
-                exercises = state.exercises.map { draft ->
-                    if (draft.exerciseId == exerciseId) transform(draft) else draft
-                },
-                formError = null,
-            )
+            state.copy(exercises = transform(state.exercises), formError = null)
         }
     }
 
@@ -180,7 +202,7 @@ class WorkoutFormViewModel(
         viewModelScope.launch {
             _state.update { it.copy(saving = true, formError = null) }
             try {
-                val exercises = state.exercises.map(WorkoutDraft::toExercise)
+                val exercises = WorkoutDraft.normalizeGroups(state.exercises).map(WorkoutDraft::toExercise)
                 if (workoutId != null) {
                     repository.updateWorkout(workoutId, state.name, exercises)
                 } else {

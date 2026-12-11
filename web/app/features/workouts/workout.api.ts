@@ -87,6 +87,8 @@ function exercisesPayload(exercises: WorkoutExercise[]) {
   return exercises.map((exercise) => {
     const { id, series, repetitions, load, rest_seconds, duration_seconds, notes, body_part } = exercise
     const cardio = body_part?.trim().toLocaleLowerCase('pt-BR') === 'cardio'
+    const technique = cardio ? '' : (exercise.technique ?? '')
+    const withSets = technique === 'drop_set' || technique === 'rest_pause'
     return {
       exercise_id: id,
       series: cardio ? 1 : (optionalNumber(series) ?? 3),
@@ -94,7 +96,13 @@ function exercisesPayload(exercises: WorkoutExercise[]) {
       load: cardio ? null : optionalNumber(load),
       rest_seconds: optionalNumber(rest_seconds),
       duration_seconds: cardio ? optionalNumber(duration_seconds) : null,
-      notes: notes ?? ''
+      notes: notes ?? '',
+      technique,
+      technique_sets: withSets ? (optionalNumber(exercise.technique_sets) ?? 0) : 0,
+      drop_percent: technique === 'drop_set' ? (optionalNumber(exercise.drop_percent) ?? 0) : 0,
+      rest_pause_seconds: technique === 'rest_pause' ? (optionalNumber(exercise.rest_pause_seconds) ?? 0) : 0,
+      rest_pause_reps: technique === 'rest_pause' ? (optionalNumber(exercise.rest_pause_reps) ?? 0) : 0,
+      technique_group: technique === 'bi_set' ? (optionalNumber(exercise.technique_group) ?? 0) : 0
     }
   })
 }

@@ -63,6 +63,12 @@ data class ExerciseDto(
     @SerialName("duration_seconds") val durationSeconds: Int? = null,
     val notes: String? = null,
     val custom: Boolean? = null,
+    val technique: String? = null,
+    @SerialName("technique_sets") val techniqueSets: Int? = null,
+    @SerialName("drop_percent") val dropPercent: Int? = null,
+    @SerialName("rest_pause_seconds") val restPauseSeconds: Int? = null,
+    @SerialName("rest_pause_reps") val restPauseReps: Int? = null,
+    @SerialName("technique_group") val techniqueGroup: Int? = null,
 )
 
 @Serializable
@@ -80,6 +86,12 @@ data class SaveWorkoutExerciseRequest(
     @SerialName("rest_seconds") val restSeconds: Int? = null,
     @SerialName("duration_seconds") val durationSeconds: Int? = null,
     val notes: String = "",
+    val technique: String = "",
+    @SerialName("technique_sets") val techniqueSets: Int = 0,
+    @SerialName("drop_percent") val dropPercent: Int = 0,
+    @SerialName("rest_pause_seconds") val restPauseSeconds: Int = 0,
+    @SerialName("rest_pause_reps") val restPauseReps: Int = 0,
+    @SerialName("technique_group") val techniqueGroup: Int = 0,
 )
 
 @Serializable

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { BODY_PART_OPTIONS, bodyPartLabel } from '~/features/workouts/bodyParts'
 import { useStudentContext } from '~/features/students/useStudentContext'
+import { TECHNIQUE_OPTIONS } from '~/features/workouts/techniques'
 import { useWorkouts } from '~/features/workouts/useWorkouts'
 import { dayLabel } from '~/features/workouts/week'
 
@@ -39,6 +40,10 @@ const {
   addExercise,
   removeExercise,
   moveExercise,
+  applyTechniqueFromEvent,
+  biSetPartnerId,
+  biSetCandidates,
+  pairBiSetFromEvent,
   cancelForm,
   save: saveWorkout,
   requestDelete,
@@ -351,6 +356,78 @@ useSeoMeta({ title: 'Treinos' })
                     max="600"
                     step="5"
                   ></label>
+                </div><div
+                  v-if="!isCardioExercise(exercise)"
+                  class="exercise-fields exercise-fields-technique"
+                >
+                  <label>Técnica avançada<select
+                    :value="exercise.technique ?? ''"
+                    @change="applyTechniqueFromEvent(exercise.id, $event)"
+                  >
+                    <option
+                      v-for="option in TECHNIQUE_OPTIONS"
+                      :key="option.value"
+                      :value="option.value"
+                    >
+                      {{ option.label }}
+                    </option>
+                  </select></label>
+                  <template v-if="exercise.technique === 'drop_set'">
+                    <label>Mini-séries<input
+                      v-model.number="exercise.technique_sets"
+                      type="number"
+                      min="1"
+                      max="5"
+                    ></label>
+                    <label>Redução da carga (%)<input
+                      v-model.number="exercise.drop_percent"
+                      type="number"
+                      min="5"
+                      max="50"
+                      step="5"
+                    ></label>
+                  </template>
+                  <template v-else-if="exercise.technique === 'rest_pause'">
+                    <label>Mini-séries<input
+                      v-model.number="exercise.technique_sets"
+                      type="number"
+                      min="1"
+                      max="5"
+                    ></label>
+                    <label>Descanso curto (s)<input
+                      v-model.number="exercise.rest_pause_seconds"
+                      type="number"
+                      min="5"
+                      max="60"
+                      step="5"
+                    ></label>
+                    <label>Reps extras<input
+                      v-model.number="exercise.rest_pause_reps"
+                      type="number"
+                      min="1"
+                      max="30"
+                    ></label>
+                  </template>
+                  <template v-else-if="exercise.technique === 'bi_set'">
+                    <label>Par do bi-set<select
+                      :value="biSetPartnerId(exercise.id) ?? ''"
+                      @change="pairBiSetFromEvent(exercise.id, $event)"
+                    >
+                      <option value="">
+                        Selecione o par
+                      </option>
+                      <option
+                        v-for="partner in biSetCandidates(exercise.id)"
+                        :key="partner.id"
+                        :value="partner.id"
+                      >
+                        {{ partner.name }}
+                      </option>
+                    </select></label>
+                  </template>
+                  <small class="technique-hint">
+                    {{ TECHNIQUE_OPTIONS.find(option => option.value === exercise.technique)?.description }}
+                  </small>
                 </div>
               </article>
             </div>

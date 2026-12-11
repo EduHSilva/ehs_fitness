@@ -269,4 +269,149 @@ class TrainingSessionTest {
         assertTrue(finished.isFinished)
         assertEquals(25.0, finished.completedCardioMinutes, 0.0)
     }
+
+    @Test
+    fun `drop set encadeia mini-series com carga reduzida e sem descanso longo`() {
+        val drop = WorkoutExercise(
+            exerciseId = 5,
+            name = "Crucifixo",
+            series = 2,
+            repetitions = 12,
+            load = 20.0,
+            restSeconds = 60,
+            technique = Techniques.DROP_SET,
+            techniqueSets = 2,
+            dropPercent = 20,
+        )
+        val session = TrainingSession.start(
+            Workout(id = 11, name = "Drop", exercises = listOf(drop)),
+            nowMillis = 0L,
+        )!!
+
+        assertEquals(4, session.totalSeries)
+
+        val afterNormal = session.completeSeries(nowMillis = 1_000L)
+        assertEquals(61_000L, afterNormal.restEndsAtMillis)
+        assertEquals(2, afterNormal.currentSeries)
+
+        val firstDrop = afterNormal.completeSeries(nowMillis = 2_000L)
+        assertEquals(0, firstDrop.exerciseIndex)
+        assertNull(firstDrop.restEndsAtMillis)
+        assertTrue(firstDrop.currentStepIsExtra)
+        assertEquals(16.0, firstDrop.currentLoad!!, 0.0)
+
+        val secondDrop = firstDrop.completeSeries(nowMillis = 3_000L)
+        assertEquals(4, secondDrop.currentSeries)
+        assertNull(secondDrop.restEndsAtMillis)
+        assertEquals(13.0, secondDrop.currentLoad!!, 0.0)
+
+        val finished = secondDrop.completeSeries(nowMillis = 4_000L)
+        assertTrue(finished.isFinished)
+        assertEquals(4, finished.completedSeriesOverall)
+        assertNull(finished.restEndsAtMillis)
+    }
+
+    @Test
+    fun `rest-pause usa descanso curto antes das repeticoes extras`() {
+        val restPause = WorkoutExercise(
+            exerciseId = 6,
+            name = "Rosca Scott",
+            series = 1,
+            repetitions = 8,
+            restSeconds = 90,
+            technique = Techniques.REST_PAUSE,
+            techniqueSets = 2,
+            restPauseSeconds = 15,
+            restPauseReps = 4,
+        )
+        val session = TrainingSession.start(
+            Workout(id = 12, name = "Rest-pause", exercises = listOf(restPause)),
+            nowMillis = 0L,
+        )!!
+
+        assertEquals(3, session.totalSeries)
+
+        val afterNormal = session.completeSeries(nowMillis = 1_000L)
+        assertEquals(16_000L, afterNormal.restEndsAtMillis)
+        assertTrue(afterNormal.currentStepIsExtra)
+        assertEquals(2, afterNormal.currentSeries)
+
+        val firstExtra = afterNormal.completeSeries(nowMillis = 2_000L)
+        assertEquals(17_000L, firstExtra.restEndsAtMillis)
+        assertEquals(3, firstExtra.currentSeries)
+
+        val finished = firstExtra.completeSeries(nowMillis = 3_000L)
+        assertTrue(finished.isFinished)
+        assertNull(finished.restEndsAtMillis)
+    }
+
+    @Test
+    fun `bi-set alterna o par sem descanso e descansa ao completar a rodada`() {
+        val supino = WorkoutExercise(
+            exerciseId = 7,
+            name = "Supino",
+            series = 2,
+            repetitions = 10,
+            restSeconds = 60,
+            technique = Techniques.BI_SET,
+            techniqueGroup = 1,
+        )
+        val remada = WorkoutExercise(
+            exerciseId = 8,
+            name = "Remada",
+            series = 2,
+            repetitions = 10,
+            restSeconds = 45,
+            technique = Techniques.BI_SET,
+            techniqueGroup = 1,
+        )
+        val session = TrainingSession.start(
+            Workout(id = 13, name = "Bi-set", exercises = listOf(supino, remada)),
+            nowMillis = 0L,
+        )!!
+
+        assertEquals("Remada", session.nextStepExercise?.name)
+        assertEquals("Remada", session.currentBiSetPartner?.name)
+
+        val afterSupino = session.completeSeries(nowMillis = 1_000L)
+        assertEquals(1, afterSupino.exerciseIndex)
+        assertNull(afterSupino.restEndsAtMillis)
+
+        val afterRemada = afterSupino.completeSeries(nowMillis = 2_000L)
+        assertEquals(0, afterRemada.exerciseIndex)
+        assertEquals(62_000L, afterRemada.restEndsAtMillis)
+        assertEquals(2, afterRemada.currentSeries)
+
+        val afterSecondSupino = afterRemada.completeSeries(nowMillis = 3_000L)
+        assertEquals(1, afterSecondSupino.exerciseIndex)
+        assertNull(afterSecondSupino.restEndsAtMillis)
+
+        val finished = afterSecondSupino.completeSeries(nowMillis = 4_000L)
+        assertTrue(finished.isFinished)
+        assertNull(finished.restEndsAtMillis)
+    }
+
+    @Test
+    fun `sessao com tecnica sobrevive a serializacao local`() {
+        val drop = WorkoutExercise(
+            exerciseId = 9,
+            name = "Pulley",
+            series = 2,
+            repetitions = 12,
+            load = 30.0,
+            technique = Techniques.DROP_SET,
+            techniqueSets = 2,
+            dropPercent = 25,
+        )
+        val session = TrainingSession.start(
+            Workout(id = 14, name = "Drop", exercises = listOf(drop)),
+            nowMillis = 0L,
+        )!!
+        val json = Json.encodeToString(TrainingSession.serializer(), session)
+        val restored = Json.decodeFromString(TrainingSession.serializer(), json)
+
+        assertEquals(session, restored)
+        assertEquals(Techniques.DROP_SET, restored.currentExercise?.technique)
+        assertEquals(4, restored.totalSeries)
+    }
 }

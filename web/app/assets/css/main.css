@@ -881,6 +881,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--color-primary); }
 .exercise-fields label, .food-fields label, .form-two-columns label { color: var(--color-muted); font-size: 11px; }
 .exercise-fields input, .food-fields input { height: 34px; padding: 0 8px; font-size: 12px; }
 .exercise-fields-cardio { grid-template-columns: repeat(2, 1fr); }
+.exercise-fields-technique { grid-template-columns: repeat(2, 1fr); }
+.exercise-fields-technique .technique-hint { grid-column: 1 / -1; color: var(--color-subtle); font-size: 11px; }
 .form-two-columns { grid-template-columns: 1fr 180px; margin: 0 0 18px; }
 .search-input { position: relative; display: block; }
 .search-input svg { position: absolute; top: 50%; left: 11px; width: 16px; color: var(--color-subtle); transform: translateY(-50%); z-index: 1; }
@@ -1144,7 +1146,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--color-primary); }
   .login-heading h2 { font-size: 26px; }
   .register-heading { margin-top: 38px; }
   .register-heading h2 { font-size: 27px; }
-  .catalog-grid, .form-two-columns, .exercise-fields, .food-fields, .exercise-filters, .custom-exercise-form, .student-form { grid-template-columns: 1fr; }
+  .catalog-grid, .form-two-columns, .exercise-fields, .food-fields, .exercise-filters, .custom-exercise-form, .student-form, .exercise-fields-technique { grid-template-columns: 1fr; }
   .catalog-grid { gap: 17px; }
   .form-actions { justify-content: stretch; }
   .form-actions button { flex: 1; }

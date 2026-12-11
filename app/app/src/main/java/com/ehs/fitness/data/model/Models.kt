@@ -13,6 +13,13 @@ data class WorkoutExercise(
     val restSeconds: Int? = null,
     val durationSeconds: Int? = null,
     val notes: String = "",
+    /** Técnica avançada prescrita (`Techniques`); vazio = séries normais. */
+    val technique: String = "",
+    val techniqueSets: Int = 0,
+    val dropPercent: Int = 0,
+    val restPauseSeconds: Int = 0,
+    val restPauseReps: Int = 0,
+    val techniqueGroup: Int = 0,
 )
 
 data class Workout(

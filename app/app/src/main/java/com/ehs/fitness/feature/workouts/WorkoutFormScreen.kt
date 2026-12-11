@@ -62,6 +62,7 @@ import com.ehs.fitness.core.ui.components.PrimaryButton
 import com.ehs.fitness.core.ui.components.SectionHeading
 import com.ehs.fitness.core.ui.theme.FitnessTheme
 import com.ehs.fitness.domain.workouts.ExerciseDraft
+import com.ehs.fitness.domain.workouts.Techniques
 import com.ehs.fitness.domain.workouts.WorkoutDraft
 import com.ehs.fitness.domain.workouts.WorkoutFormat
 import com.ehs.fitness.ui.appViewModel
@@ -162,8 +163,11 @@ fun WorkoutFormScreen(workoutId: Int?, onClose: () -> Unit) {
                 } else {
                     items(state.exercises, key = { it.exerciseId }) { draft ->
                         val index = state.exercises.indexOfFirst { it.exerciseId == draft.exerciseId }
+                        val partnerId = WorkoutDraft.biSetPartnerId(state.exercises, draft.exerciseId)
                         ExerciseEditor(
                             draft = draft,
+                            partner = state.exercises.firstOrNull { it.exerciseId == partnerId },
+                            biSetCandidates = WorkoutDraft.biSetCandidates(state.exercises, draft.exerciseId),
                             first = index == 0,
                             last = index == state.exercises.lastIndex,
                             onSeries = { vm.setSeries(draft.exerciseId, it) },
@@ -172,6 +176,12 @@ fun WorkoutFormScreen(workoutId: Int?, onClose: () -> Unit) {
                             onRest = { vm.setRest(draft.exerciseId, it) },
                             onMinutes = { vm.setMinutes(draft.exerciseId, it) },
                             onNotes = { vm.setNotes(draft.exerciseId, it) },
+                            onTechnique = { vm.setTechnique(draft.exerciseId, it) },
+                            onTechniqueSets = { vm.setTechniqueSets(draft.exerciseId, it) },
+                            onDropPercent = { vm.setDropPercent(draft.exerciseId, it) },
+                            onRestPauseSeconds = { vm.setRestPauseSeconds(draft.exerciseId, it) },
+                            onRestPauseReps = { vm.setRestPauseReps(draft.exerciseId, it) },
+                            onPair = { vm.pairBiSet(draft.exerciseId, it) },
                             onMoveUp = { vm.moveExercise(draft.exerciseId, -1) },
                             onMoveDown = { vm.moveExercise(draft.exerciseId, 1) },
                             onRemove = { vm.removeExercise(draft.exerciseId) },
@@ -247,6 +257,8 @@ fun WorkoutFormScreen(workoutId: Int?, onClose: () -> Unit) {
 @Composable
 private fun ExerciseEditor(
     draft: ExerciseDraft,
+    partner: ExerciseDraft?,
+    biSetCandidates: List<ExerciseDraft>,
     first: Boolean,
     last: Boolean,
     onSeries: (String) -> Unit,
@@ -255,6 +267,12 @@ private fun ExerciseEditor(
     onRest: (String) -> Unit,
     onMinutes: (String) -> Unit,
     onNotes: (String) -> Unit,
+    onTechnique: (String) -> Unit,
+    onTechniqueSets: (String) -> Unit,
+    onDropPercent: (String) -> Unit,
+    onRestPauseSeconds: (String) -> Unit,
+    onRestPauseReps: (String) -> Unit,
+    onPair: (Int) -> Unit,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
     onRemove: () -> Unit,
@@ -351,6 +369,77 @@ private fun ExerciseEditor(
                         onValueChange = onRest,
                         label = "Descanso (s)",
                         modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            if (!cardio) {
+                PickerField(
+                    label = "Técnica avançada",
+                    value = Techniques.label(draft.technique),
+                    options = Techniques.options.map { it.second },
+                    onSelect = { index ->
+                        Techniques.options.getOrNull(index)?.let { onTechnique(it.first) }
+                    },
+                )
+                when (draft.technique) {
+                    Techniques.DROP_SET -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        NumberField(
+                            value = draft.techniqueSets,
+                            onValueChange = onTechniqueSets,
+                            label = "Mini-séries",
+                            modifier = Modifier.weight(1f),
+                        )
+                        NumberField(
+                            value = draft.dropPercent,
+                            onValueChange = onDropPercent,
+                            label = "Redução (%)",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Techniques.REST_PAUSE -> {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            NumberField(
+                                value = draft.techniqueSets,
+                                onValueChange = onTechniqueSets,
+                                label = "Mini-séries",
+                                modifier = Modifier.weight(1f),
+                            )
+                            NumberField(
+                                value = draft.restPauseSeconds,
+                                onValueChange = onRestPauseSeconds,
+                                label = "Descanso curto (s)",
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        NumberField(
+                            value = draft.restPauseReps,
+                            onValueChange = onRestPauseReps,
+                            label = "Reps extras",
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    Techniques.BI_SET -> PickerField(
+                        label = "Par do bi-set",
+                        value = partner?.name ?: "Selecione o par",
+                        options = biSetCandidates.map { it.name },
+                        onSelect = { index ->
+                            biSetCandidates.getOrNull(index)?.let { onPair(it.exerciseId) }
+                        },
+                        enabled = biSetCandidates.isNotEmpty(),
+                    )
+                }
+                if (draft.technique != Techniques.NONE) {
+                    Text(
+                        Techniques.summary(
+                            draft.technique,
+                            draft.techniqueSets.toIntOrNull() ?: 0,
+                            draft.dropPercent.toIntOrNull() ?: 0,
+                            draft.restPauseSeconds.toIntOrNull() ?: 0,
+                            draft.restPauseReps.toIntOrNull() ?: 0,
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = FitnessTheme.colors.subtle,
                     )
                 }
             }

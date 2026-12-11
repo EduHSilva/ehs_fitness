@@ -22,12 +22,18 @@ import com.ehs.fitness.data.remote.ProfessionalDto
 import com.ehs.fitness.data.remote.UserConfigDto
 import com.ehs.fitness.data.remote.WorkoutDto
 import com.ehs.fitness.data.remote.WorkoutWeekDayDto
+import com.ehs.fitness.domain.workouts.Techniques
 import java.time.LocalDate
 
 object Mappers {
     fun workoutExercise(dto: ExerciseDto): WorkoutExercise? {
         val id = dto.id ?: return null
         val cardio = dto.bodyPart?.trim()?.equals("cardio", ignoreCase = true) == true
+        val technique = if (cardio) {
+            Techniques.NONE
+        } else {
+            dto.technique.orEmpty().takeIf(Techniques::isSupported) ?: Techniques.NONE
+        }
         return WorkoutExercise(
             exerciseId = id,
             name = dto.name.orEmpty().ifBlank { "Exercício $id" },
@@ -38,6 +44,31 @@ object Mappers {
             restSeconds = dto.restSeconds?.takeIf { it > 0 },
             durationSeconds = dto.durationSeconds?.takeIf { it > 0 },
             notes = dto.notes.orEmpty(),
+            technique = technique,
+            techniqueSets = when (technique) {
+                Techniques.DROP_SET, Techniques.REST_PAUSE -> Techniques.setsOr(technique, dto.techniqueSets ?: 0)
+                else -> 0
+            },
+            dropPercent = if (technique == Techniques.DROP_SET) {
+                Techniques.dropPercentOr(dto.dropPercent ?: 0)
+            } else {
+                0
+            },
+            restPauseSeconds = if (technique == Techniques.REST_PAUSE) {
+                Techniques.restPauseSecondsOr(dto.restPauseSeconds ?: 0)
+            } else {
+                0
+            },
+            restPauseReps = if (technique == Techniques.REST_PAUSE) {
+                Techniques.restPauseRepsOr(dto.restPauseReps ?: 0)
+            } else {
+                0
+            },
+            techniqueGroup = if (technique == Techniques.BI_SET) {
+                (dto.techniqueGroup ?: 0).takeIf { it > 0 } ?: 0
+            } else {
+                0
+            },
         )
     }
 

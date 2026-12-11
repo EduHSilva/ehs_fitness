@@ -1,16 +1,29 @@
 import { errorMessage } from '~/types/api'
 import { bodyPartLabel } from './bodyParts'
+import { isTechnique, normalizeTechniqueGroups, techniqueSummary, validateTechniques, withTechnique } from './techniques'
 import { createExercise, createWorkout, deleteWorkout, fetchExerciseCatalog, fetchWorkouts, updateExercise, updateWorkout } from './workout.api'
-import type { Exercise, Workout, WorkoutExercise, WorkoutFormExercise } from './types'
+import type { Exercise, ExerciseTechnique, Workout, WorkoutExercise, WorkoutFormExercise } from './types'
 
 function isCardioExercise(exercise: Pick<Exercise, 'body_part'>) {
   return exercise.body_part?.trim().toLocaleLowerCase('pt-BR') === 'cardio'
+}
+
+function techniqueFields(exercise: Exercise) {
+  return {
+    technique: (exercise.technique ?? '') as ExerciseTechnique,
+    technique_sets: exercise.technique_sets ?? 0,
+    drop_percent: exercise.drop_percent ?? 0,
+    rest_pause_seconds: exercise.rest_pause_seconds ?? 0,
+    rest_pause_reps: exercise.rest_pause_reps ?? 0,
+    technique_group: exercise.technique_group ?? 0
+  }
 }
 
 function toFormExercise(exercise: Exercise): WorkoutFormExercise {
   if (isCardioExercise(exercise)) {
     return {
       ...exercise,
+      ...techniqueFields({ ...exercise, technique: '' }),
       series: exercise.series ?? 1,
       repetitions: exercise.repetitions ?? 0,
       rest_seconds: exercise.rest_seconds ?? 0,
@@ -19,6 +32,7 @@ function toFormExercise(exercise: Exercise): WorkoutFormExercise {
   }
   return {
     ...exercise,
+    ...techniqueFields(exercise),
     series: exercise.series ?? 3,
     repetitions: exercise.repetitions ?? 12,
     rest_seconds: exercise.rest_seconds ?? 60
@@ -161,6 +175,7 @@ export function useWorkouts(studentId: Ref<string>, canManage: Ref<boolean>) {
       if (isCardioExercise(exercise)) {
         return {
           ...base,
+          ...techniqueFields({ ...exercise, technique: '' }),
           series: 1,
           repetitions: 0,
           load: undefined,
@@ -185,7 +200,10 @@ export function useWorkouts(studentId: Ref<string>, canManage: Ref<boolean>) {
   }
 
   function removeExercise(id: number) {
-    selectedExercises.value = selectedExercises.value.filter(item => item.id !== id)
+    const partnerId = biSetPartnerId(id)
+    selectedExercises.value = selectedExercises.value
+      .filter(item => item.id !== id)
+      .map(item => (partnerId && item.id === partnerId) ? withTechnique(item, '') : item)
   }
 
   function moveExercise(index: number, offset: number) {
@@ -197,6 +215,59 @@ export function useWorkouts(studentId: Ref<string>, canManage: Ref<boolean>) {
     next.splice(index, 1)
     next.splice(target, 0, moved)
     selectedExercises.value = next
+  }
+
+  /** Aplica a técnica escolhida e desfaz o pareamento quando ela deixa de ser bi-set. */
+  function applyTechnique(exerciseId: number, technique: ExerciseTechnique) {
+    if (readOnly.value) return
+    const next = isTechnique(technique) ? technique : ''
+    const partnerId = biSetPartnerId(exerciseId)
+    selectedExercises.value = selectedExercises.value.map((item) => {
+      if (item.id === exerciseId) return withTechnique(item, next)
+      if (partnerId && item.id === partnerId && next !== 'bi_set') return withTechnique(item, '')
+      return item
+    })
+  }
+
+  function applyTechniqueFromEvent(exerciseId: number, event: Event) {
+    const value = (event.target as HTMLSelectElement | null)?.value ?? ''
+    applyTechnique(exerciseId, isTechnique(value) ? value : '')
+  }
+
+  function biSetPartnerId(exerciseId: number): number | null {
+    const exercise = selectedExercises.value.find(item => item.id === exerciseId)
+    if (!exercise || exercise.technique !== 'bi_set' || !exercise.technique_group) return null
+    const partner = selectedExercises.value.find(item =>
+      item.id !== exerciseId
+      && item.technique === 'bi_set'
+      && item.technique_group === exercise.technique_group
+    )
+    return partner?.id ?? null
+  }
+
+  function biSetCandidates(exerciseId: number): WorkoutFormExercise[] {
+    return selectedExercises.value.filter(item => item.id !== exerciseId && !isCardioExercise(item))
+  }
+
+  /** Pareia dois exercícios non-cardio do treino; o grupo é renumerado no salvamento. */
+  function pairBiSet(exerciseId: number, partnerId: number) {
+    if (readOnly.value || exerciseId === partnerId) return
+    const oldPartner = biSetPartnerId(exerciseId)
+    const partnerOldPartner = biSetPartnerId(partnerId)
+    const nextGroup = selectedExercises.value.reduce((max, item) => Math.max(max, item.technique_group ?? 0), 0) + 1
+    selectedExercises.value = selectedExercises.value.map((item) => {
+      if (item.id === exerciseId || item.id === partnerId) {
+        return { ...withTechnique(item, 'bi_set'), technique_group: nextGroup }
+      }
+      if (item.id === oldPartner || item.id === partnerOldPartner) return withTechnique(item, '')
+      return item
+    })
+  }
+
+  function pairBiSetFromEvent(exerciseId: number, event: Event) {
+    const value = Number((event.target as HTMLSelectElement | null)?.value ?? 0)
+    if (value > 0) pairBiSet(exerciseId, value)
+    else applyTechnique(exerciseId, '')
   }
 
   function cancelForm() {
@@ -218,11 +289,13 @@ export function useWorkouts(studentId: Ref<string>, canManage: Ref<boolean>) {
     if (selectedExercises.value.some(item => isCardioExercise(item) && !(Number(item.duration_minutes) > 0))) {
       return void (formError.value = 'Informe a duracao dos exercicios de cardio.')
     }
+    const techniqueError = validateTechniques(selectedExercises.value)
+    if (techniqueError) return void (formError.value = techniqueError)
     saving.value = true
     try {
       const input = {
         name: workoutName.value.trim(),
-        exercises: selectedExercises.value.map(toPayloadExercise),
+        exercises: normalizeTechniqueGroups(selectedExercises.value).map(toPayloadExercise),
         studentId: studentId.value || undefined
       }
       if (editingId.value) await updateWorkout(request, editingId.value, input)
@@ -263,10 +336,17 @@ export function useWorkouts(studentId: Ref<string>, canManage: Ref<boolean>) {
   }
 
   function exerciseDetail(exercise: Exercise) {
+    const technique = techniqueSummary(exercise)
     if (isCardioExercise(exercise) && exercise.duration_seconds) {
       return [`${Math.round(exercise.duration_seconds / 60)} min`, exercise.rest_seconds ? `${exercise.rest_seconds}s descanso` : ''].filter(Boolean).join(' · ')
     }
-    return [exercise.series ? `${exercise.series} series` : '', exercise.repetitions ? `${exercise.repetitions} repeticoes` : '', exercise.load ? `${exercise.load} kg` : '', exercise.rest_seconds ? `${exercise.rest_seconds}s descanso` : ''].filter(Boolean).join(' · ') || bodyPartLabel(exercise.body_part) || 'Sem detalhes'
+    return [
+      exercise.series ? `${exercise.series} series` : '',
+      exercise.repetitions ? `${exercise.repetitions} repeticoes` : '',
+      exercise.load ? `${exercise.load} kg` : '',
+      exercise.rest_seconds ? `${exercise.rest_seconds}s descanso` : '',
+      technique
+    ].filter(Boolean).join(' · ') || bodyPartLabel(exercise.body_part) || 'Sem detalhes'
   }
 
   return {
@@ -303,6 +383,12 @@ export function useWorkouts(studentId: Ref<string>, canManage: Ref<boolean>) {
     addExercise,
     removeExercise,
     moveExercise,
+    applyTechnique,
+    applyTechniqueFromEvent,
+    biSetPartnerId,
+    biSetCandidates,
+    pairBiSet,
+    pairBiSetFromEvent,
     cancelForm,
     save,
     requestDelete,

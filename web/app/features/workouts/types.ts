@@ -1,3 +1,5 @@
+export type ExerciseTechnique = '' | 'drop_set' | 'rest_pause' | 'bi_set'
+
 export type Exercise = {
   id: number
   name: string
@@ -9,6 +11,13 @@ export type Exercise = {
   notes?: string
   body_part?: string
   custom?: boolean
+  /** Técnica avançada prescrita neste exercício do treino (vazio = séries normais). */
+  technique?: ExerciseTechnique
+  technique_sets?: number
+  drop_percent?: number
+  rest_pause_seconds?: number
+  rest_pause_reps?: number
+  technique_group?: number
 }
 
 export type Workout = {

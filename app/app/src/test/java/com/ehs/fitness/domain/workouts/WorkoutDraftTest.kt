@@ -100,4 +100,97 @@ class WorkoutDraftTest {
         assertEquals(1, stillOnce.size)
         assertTrue(reordered.first().exerciseId == corrida.id)
     }
+
+    @Test
+    fun `aplica os padroes das tecnicas avancadas`() {
+        val drop = WorkoutDraft.applyTechnique(listOf(WorkoutDraft.fromCatalog(supino)), 10, Techniques.DROP_SET).single()
+        assertEquals("3", drop.techniqueSets)
+        assertEquals("20", drop.dropPercent)
+
+        val restPause = WorkoutDraft.applyTechnique(listOf(WorkoutDraft.fromCatalog(supino)), 10, Techniques.REST_PAUSE).single()
+        assertEquals("2", restPause.techniqueSets)
+        assertEquals("15", restPause.restPauseSeconds)
+        assertEquals("5", restPause.restPauseReps)
+    }
+
+    @Test
+    fun `pareia e desfaz o bi-set`() {
+        val remada = ExerciseCatalogItem(id = 11, name = "Remada", bodyPart = "back")
+        var drafts = listOf(WorkoutDraft.fromCatalog(supino), WorkoutDraft.fromCatalog(remada))
+        drafts = WorkoutDraft.applyTechnique(drafts, 10, Techniques.BI_SET)
+        assertEquals(0, drafts[0].techniqueGroup)
+
+        drafts = WorkoutDraft.pairBiSet(drafts, 10, 11)
+        assertTrue(drafts[0].techniqueGroup > 0)
+        assertEquals(drafts[0].techniqueGroup, drafts[1].techniqueGroup)
+        assertEquals(11, WorkoutDraft.biSetPartnerId(drafts, 10))
+
+        val cleared = WorkoutDraft.applyTechnique(drafts, 10, Techniques.NONE)
+        assertEquals(Techniques.NONE, cleared[1].technique)
+
+        val removed = WorkoutDraft.remove(drafts, 11)
+        assertEquals(1, removed.size)
+        assertEquals(Techniques.NONE, removed[0].technique)
+    }
+
+    @Test
+    fun `valida tecnica avancada e pareamento do rascunho`() {
+        val drop = WorkoutDraft.applyTechnique(listOf(WorkoutDraft.fromCatalog(supino)), 10, Techniques.DROP_SET)
+            .single()
+        assertNull(WorkoutDraft.validate("Peito", listOf(drop)))
+
+        val tooManyDrops = WorkoutDraft.fromCatalog(supino)
+            .copy(technique = Techniques.DROP_SET, techniqueSets = "9", dropPercent = "20")
+        assertEquals("O drop set aceita de 1 a 5 mini-séries.", WorkoutDraft.validate("Peito", listOf(tooManyDrops)))
+
+        val unpaired = WorkoutDraft.fromCatalog(supino)
+            .copy(technique = Techniques.BI_SET, techniqueGroup = 0)
+        assertEquals("Escolha o par do bi-set.", WorkoutDraft.validate("Peito", listOf(unpaired)))
+
+        val cardioWithTechnique = WorkoutDraft.fromCatalog(corrida)
+            .copy(technique = Techniques.DROP_SET, techniqueSets = "2", dropPercent = "20")
+        assertEquals(
+            "Cardio não recebe técnica avançada.",
+            WorkoutDraft.validate("Corrida", listOf(cardioWithTechnique)),
+        )
+    }
+
+    @Test
+    fun `cardio envia sem tecnica e drop set envia parametros coerentes`() {
+        val dropDraft = WorkoutDraft.applyTechnique(listOf(WorkoutDraft.fromCatalog(supino)), 10, Techniques.DROP_SET)
+            .single()
+            .copy(techniqueSets = "2", dropPercent = "25")
+        val drop = WorkoutDraft.toExercise(dropDraft)
+        assertEquals(Techniques.DROP_SET, drop.technique)
+        assertEquals(2, drop.techniqueSets)
+        assertEquals(25, drop.dropPercent)
+        assertEquals(0, drop.restPauseSeconds)
+        assertEquals(0, drop.techniqueGroup)
+
+        val cardio = WorkoutDraft.toExercise(
+            WorkoutDraft.fromCatalog(corrida).copy(technique = Techniques.DROP_SET, techniqueSets = "2"),
+        )
+        assertEquals(Techniques.NONE, cardio.technique)
+        assertEquals(0, cardio.techniqueSets)
+
+        val normalized = WorkoutDraft.normalize(drop.copy(techniqueGroup = 4))
+        assertEquals(0, normalized.techniqueGroup)
+    }
+
+    @Test
+    fun `renumera os grupos de bi-set em sequencia`() {
+        val remada = ExerciseCatalogItem(id = 11, name = "Remada", bodyPart = "back")
+        val triceps = ExerciseCatalogItem(id = 12, name = "Tríceps", bodyPart = "upper arms")
+        val drafts = WorkoutDraft.pairBiSet(
+            listOf(WorkoutDraft.fromCatalog(supino), WorkoutDraft.fromCatalog(remada), WorkoutDraft.fromCatalog(triceps)),
+            11,
+            12,
+        )
+        val normalized = WorkoutDraft.normalizeGroups(drafts)
+
+        assertEquals(0, normalized[0].techniqueGroup)
+        assertEquals(1, normalized[1].techniqueGroup)
+        assertEquals(1, normalized[2].techniqueGroup)
+        assertEquals(listOf(Techniques.NONE, Techniques.BI_SET, Techniques.BI_SET), normalized.map { it.technique })
+    }
 }

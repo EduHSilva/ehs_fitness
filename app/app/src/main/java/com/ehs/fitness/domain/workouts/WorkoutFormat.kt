@@ -8,10 +8,32 @@ private val PT_BR = Locale.forLanguageTag("pt-BR")
 object WorkoutFormat {
     /** "3 séries · 12 repetições · 10 kg", como no cartão do web. Cardio mostra o tempo. */
     fun exerciseDetail(exercise: WorkoutExercise): String =
-        detail(exercise.bodyPart, exercise.series, exercise.repetitions, exercise.durationSeconds, exercise.load, exercise.restSeconds)
+        detail(
+            exercise.bodyPart,
+            exercise.series,
+            exercise.repetitions,
+            exercise.durationSeconds,
+            exercise.load,
+            exercise.restSeconds,
+            Techniques.summary(
+                exercise.technique,
+                exercise.techniqueSets,
+                exercise.dropPercent,
+                exercise.restPauseSeconds,
+                exercise.restPauseReps,
+            ),
+        )
 
     fun exerciseDetail(exercise: TrainingExercise): String =
-        detail(exercise.bodyPart, exercise.series, exercise.repetitions, exercise.durationSeconds, exercise.load, exercise.restSeconds)
+        detail(
+            exercise.bodyPart,
+            exercise.series,
+            exercise.repetitions,
+            exercise.durationSeconds,
+            exercise.load,
+            exercise.restSeconds,
+            exercise.techniqueSummary,
+        )
 
     fun isCardio(bodyPart: String?): Boolean =
         bodyPart?.trim()?.equals("cardio", ignoreCase = true) == true
@@ -31,6 +53,7 @@ object WorkoutFormat {
         durationSeconds: Int?,
         load: Double?,
         restSeconds: Int?,
+        techniqueSummary: String = "",
     ): String {
         val parts = buildList {
             if (isCardio(bodyPart)) {
@@ -41,6 +64,7 @@ object WorkoutFormat {
                 load?.takeIf { it > 0 }?.let { add("${formatDecimal(it)} kg") }
             }
             restSeconds?.takeIf { it > 0 }?.let { add("${it}s de descanso") }
+            techniqueSummary.takeIf { it.isNotBlank() }?.let(::add)
         }
         return parts.joinToString(" · ")
     }

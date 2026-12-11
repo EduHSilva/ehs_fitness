@@ -108,6 +108,25 @@
   leitura; o app executa os exercícios nessa ordem.
 - O descanso entre séries é definido por exercício, em segundos (`rest_seconds`), no
   cadastro do treino (web ou app); o app usa esse valor no cronômetro de execução.
+- Técnicas avançadas são definidas por exercício **na prescrição do treino**
+  (`ExerciseWorkout`), não no catálogo; vazio = séries normais e os campos são
+  retrocompatíveis (zero/vazio = sem técnica):
+  - **Drop set** (`technique=drop_set`): `technique_sets` (1–5 mini-séries) e
+    `drop_percent` (5–50%) de redução da carga.
+  - **Rest-pause** (`technique=rest_pause`): `technique_sets` (1–5 mini-séries),
+    `rest_pause_seconds` (5–60) de descanso curto e `rest_pause_reps` (1–30)
+    repetições extras.
+  - **Bi-set** (`technique=bi_set`): `technique_group` (1–99) pareia exatamente dois
+    exercícios de musculação do mesmo treino; um grupo com um só exercício ou com mais
+    de dois é recusado.
+- Cardio (`duration_seconds > 0`) não aceita técnica avançada. A API valida os limites
+  no create/edit e responde `400`; parâmetros que não pertencem à técnica escolhida são
+  descartados. O `GET` de treino, a lista (`GET /workouts`) e a agenda
+  (`GET /workouts/week`, que passou a incluir `exercises`) devolvem os campos.
+- Execução no app: o drop set encadeia as mini-séries após a última série normal com a
+  carga reduzida pelo percentual (sem descanso longo); o rest-pause faz o descanso curto
+  e as repetições extras; o bi-set alterna os dois exercícios sem descanso e descansa ao
+  completar a rodada do par. A carga ajustada continua sendo a base do plano.
 - Cardio é prescrito por tempo em `duration_seconds` (0 = exercício de séries e
   repetições). No cadastro (web e app) o cardio usa duração em **minutos** e assume
   1 série/0 repetições; a execução no app mostra uma etapa única por tempo em vez de
@@ -189,7 +208,10 @@
 - Perfil continua permitindo nome, tema, política de privacidade, troca de senha e sair.
 - O app permite **executar** um treino: mostra o exercício e a série atuais e inicia o
   cronômetro de descanso ao concluir a série. Cardio aparece como uma etapa única por
-  tempo (`duration_seconds`). O progresso é local (SharedPreferences), não vai para a
+  tempo (`duration_seconds`). Técnicas avançadas da prescrição são executadas: drop set
+  encadeia as mini-séries com a carga reduzida e sem descanso longo; rest-pause usa o
+  descanso curto antes das repetições extras; bi-set alterna o par sem descanso e
+  descansa ao completar a rodada. O progresso é local (SharedPreferences), não vai para a
   API e é retomado depois de sair da tela ou encerrar o app; "Encerrar treino" descarta
   a execução. A exceção é a carga do exercício atual, que o aluno pode ajustar na
   execução e que fica salva no aparelho (e também no plano quando a API aceita; ver
@@ -244,9 +266,11 @@ Rotas expostas pelo gateway em `/fitness/**` (Swagger em `/fitness/swagger/index
   recebe `409`.
 - Treino: `POST /fitness/workout` cria e `PUT`/`DELETE /fitness/workout?id=` atualiza e
   exclui, com `{name, exercises[]}`; cada exercício envia `exercise_id`, `series`,
-  `repetitions`, `load?`, `rest_seconds?`, `duration_seconds?` e `notes` (cardio assume
-  1 série/0 repetições). `POST`/`PUT /fitness/workout/exercises` mantém a biblioteca
-  própria de exercícios.
+  `repetitions`, `load?`, `rest_seconds?`, `duration_seconds?`, `notes`, `technique`
+  (`drop_set`/`rest_pause`/`bi_set`/vazio), `technique_sets`, `drop_percent`,
+  `rest_pause_seconds`, `rest_pause_reps` e `technique_group` (bi-set). Cardio assume
+  1 série/0 repetições e não recebe técnica. `POST`/`PUT /fitness/workout/exercises`
+  mantém a biblioteca própria de exercícios.
 - Refeição: `POST /fitness/diet/meal` cria e `PUT`/`DELETE /fitness/diet/meal?id=`
   atualiza e exclui, com `{name, hour, foods[]}`; cada alimento envia `food_id`,
   `quantity` (gramas) e `observation`. `GET /fitness/diet/meal/food?query=` busca no
@@ -263,7 +287,8 @@ Rotas expostas pelo gateway em `/fitness/**` (Swagger em `/fitness/swagger/index
   escrita do plano (`400` carga/ids inválidos, `404` treino ou exercício inexistente,
   `403` aluno com profissional ativo).
 - `GET/PUT /fitness/workouts/week` devolvem os 7 dias (`workoutId` nulo = descanso);
-  listas vazias voltam como `[]`; refeição expõe `food_id` e `food_name` (o legado
+  cada dia agendado inclui `exercises` com os campos da técnica avançada; listas vazias
+  voltam como `[]`; refeição expõe `food_id` e `food_name` (o legado
   `tag_id` carrega o mesmo id); ids inexistentes respondem `404`; `GET /fitness/config/user`
   cria o default no primeiro acesso e aceita `student_id` para qualquer profissional com
   vínculo ativo; `/fitness/config/history` carrega `creatine`, `trained` e `cardio`

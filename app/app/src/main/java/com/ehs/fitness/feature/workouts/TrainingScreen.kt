@@ -54,6 +54,7 @@ import com.ehs.fitness.core.ui.components.PageState
 import com.ehs.fitness.core.ui.components.ProgressBar
 import com.ehs.fitness.core.ui.components.Tag
 import com.ehs.fitness.core.ui.theme.FitnessTheme
+import com.ehs.fitness.domain.workouts.Techniques
 import com.ehs.fitness.domain.workouts.TrainingExercise
 import com.ehs.fitness.domain.workouts.TrainingSession
 import com.ehs.fitness.domain.workouts.WorkoutFormat
@@ -149,7 +150,8 @@ private fun ActiveTraining(
     onRequestExit: () -> Unit,
 ) {
     val exercise = session.currentExercise ?: return
-    val nextExercise = session.nextPendingExercise
+    val nextExercise = session.nextStepExercise
+    val partner = session.currentBiSetPartner
     val canSwap = session.exercises.indices.any {
         it != session.exerciseIndex && !session.isExerciseDone(it)
     }
@@ -190,9 +192,11 @@ private fun ActiveTraining(
             ExerciseCard(
                 exercise = exercise,
                 currentSeries = session.currentSeries,
+                currentLoad = session.currentLoad,
                 lastSeries = lastSeries,
                 loadSaving = loadSaving,
                 loadError = loadError,
+                partnerName = partner?.name,
                 onCompleteSeries = onCompleteSeries,
                 onUpdateLoad = onUpdateLoad,
             )
@@ -305,12 +309,15 @@ private fun RestTimer(remainingSeconds: Int, onSkip: () -> Unit) {
 private fun ExerciseCard(
     exercise: TrainingExercise,
     currentSeries: Int,
+    currentLoad: Double?,
     lastSeries: Boolean,
     loadSaving: Boolean,
     loadError: String?,
+    partnerName: String?,
     onCompleteSeries: () -> Unit,
     onUpdateLoad: (Double) -> Unit,
 ) {
+    val extraStep = exercise.isExtraStep(currentSeries)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -323,8 +330,14 @@ private fun ExerciseCard(
                     Tag(WorkoutFormat.bodyPartLabel(exercise.bodyPart))
                 }
                 Text(
-                    if (exercise.isCardio) "Exercício por tempo"
-                    else "Série $currentSeries de ${exercise.totalSeries}",
+                    when {
+                        exercise.isCardio -> "Exercício por tempo"
+                        extraStep && exercise.technique == Techniques.REST_PAUSE ->
+                            "Mini-série ${exercise.extraStepNumber(currentSeries)} de ${exercise.extraSets} · +${exercise.restPauseReps} reps"
+                        extraStep ->
+                            "Mini-série ${exercise.extraStepNumber(currentSeries)} de ${exercise.extraSets}"
+                        else -> "Série $currentSeries de ${exercise.normalSeries}"
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -340,6 +353,22 @@ private fun ExerciseCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (partnerName != null) {
+                Text(
+                    "Bi-set com $partnerName: alterne os dois sem descanso.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            val baseLoad = exercise.load
+            if (extraStep && exercise.technique == Techniques.DROP_SET && baseLoad != null && currentLoad != null) {
+                Text(
+                    "Carga da mini-série: ${WorkoutFormat.formatDecimal(currentLoad)} kg " +
+                        "(base ${WorkoutFormat.formatDecimal(baseLoad)} kg)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             if (exercise.notes.isNotBlank()) {
                 Text(
                     exercise.notes,
@@ -366,7 +395,7 @@ private fun ExerciseCard(
             ) {
                 Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.size(7.dp))
-                Text(if (lastSeries) "Concluir exercício" else "Concluir série")
+                Text(if (lastSeries) "Concluir exercício" else if (extraStep) "Concluir mini-série" else "Concluir série")
             }
         }
     }
