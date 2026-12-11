@@ -6,9 +6,14 @@ import com.ehs.fitness.data.model.FoodOption
 import com.ehs.fitness.data.model.ManagedLink
 import com.ehs.fitness.data.model.Meal
 import com.ehs.fitness.data.model.MealFood
+import com.ehs.fitness.data.model.PlanPhase
+import com.ehs.fitness.data.model.PlanPhaseType
+import com.ehs.fitness.data.model.PlanStatus
+import com.ehs.fitness.data.model.PlanWorkout
 import com.ehs.fitness.data.model.Professional
 import com.ehs.fitness.data.model.TrackingConfig
 import com.ehs.fitness.data.model.TrackingDay
+import com.ehs.fitness.data.model.TrainingPlan
 import com.ehs.fitness.data.model.WeekDay
 import com.ehs.fitness.data.model.Workout
 import com.ehs.fitness.data.model.WorkoutExercise
@@ -18,10 +23,16 @@ import com.ehs.fitness.data.remote.HistoryDto
 import com.ehs.fitness.data.remote.MealDto
 import com.ehs.fitness.data.remote.MealFoodDto
 import com.ehs.fitness.data.remote.MyLinkDto
+import com.ehs.fitness.data.remote.PlanDto
+import com.ehs.fitness.data.remote.PlanPhaseDto
+import com.ehs.fitness.data.remote.PlanWorkoutDto
 import com.ehs.fitness.data.remote.ProfessionalDto
+import com.ehs.fitness.data.remote.SavePlanPhaseRequest
+import com.ehs.fitness.data.remote.SavePlanRequest
 import com.ehs.fitness.data.remote.UserConfigDto
 import com.ehs.fitness.data.remote.WorkoutDto
 import com.ehs.fitness.data.remote.WorkoutWeekDayDto
+import com.ehs.fitness.domain.plans.PlanDraft
 import com.ehs.fitness.domain.workouts.Techniques
 import java.time.LocalDate
 
@@ -139,6 +150,8 @@ object Mappers {
             carbs = dto.carbs ?: 0.0,
             fat = dto.fat ?: 0.0,
             fiber = dto.fiber ?: 0.0,
+            portionLabel = dto.portionLabel ?: dto.food?.portionLabel.orEmpty(),
+            portionGrams = dto.portionGrams?.takeIf { it > 0.0 } ?: dto.food?.portionGrams ?: 0.0,
         )
     }
 
@@ -181,5 +194,65 @@ object Mappers {
             trained = dto.trained,
             cardio = dto.cardio.coerceAtLeast(0.0),
         )
+    }
+
+    fun planWorkout(dto: PlanWorkoutDto): PlanWorkout? {
+        val id = dto.id ?: return null
+        return PlanWorkout(
+            id = id,
+            name = dto.name.orEmpty().ifBlank { "Treino $id" },
+            dayOfWeek = dto.dayOfWeek ?: 0,
+        )
+    }
+
+    fun planPhase(dto: PlanPhaseDto): PlanPhase = PlanPhase(
+        id = dto.id,
+        type = phaseType(dto.type),
+        position = dto.position ?: 0,
+        durationWeeks = dto.durationWeeks.coerceAtLeast(0),
+        loadAdjustmentPercent = dto.loadAdjustmentPercent,
+        notes = dto.notes.orEmpty(),
+        startDate = dto.startDate.orEmpty(),
+        endDate = dto.endDate.orEmpty(),
+        workouts = dto.workouts.orEmpty().mapNotNull(::planWorkout),
+    )
+
+    fun plan(dto: PlanDto): TrainingPlan? {
+        val id = dto.id ?: return null
+        return TrainingPlan(
+            id = id,
+            name = dto.name.orEmpty().ifBlank { "Plano $id" },
+            startDate = dto.startDate.orEmpty(),
+            endDate = dto.endDate.orEmpty(),
+            durationWeeks = dto.durationWeeks.coerceAtLeast(0),
+            status = planStatus(dto.status),
+            currentWeek = dto.currentWeek.coerceAtLeast(0),
+            phases = dto.phases.orEmpty().map(::planPhase),
+        )
+    }
+
+    fun planRequest(draft: PlanDraft) = SavePlanRequest(
+        name = draft.name.trim(),
+        startDate = draft.startDate,
+        durationWeeks = draft.durationWeeks,
+        phases = draft.phases.map { phase ->
+            SavePlanPhaseRequest(
+                type = phase.type.name,
+                durationWeeks = phase.durationWeeks,
+                loadAdjustmentPercent = phase.loadAdjustmentPercent,
+                notes = phase.notes.trim(),
+                workoutIds = phase.workouts.map { it.id }.distinct(),
+            )
+        },
+    )
+
+    private fun phaseType(value: String?): PlanPhaseType {
+        val raw = value?.trim()?.uppercase()?.takeIf { it.isNotEmpty() } ?: return PlanPhaseType.ADAPTATION
+        return PlanPhaseType.entries.firstOrNull { it.name == raw } ?: PlanPhaseType.ADAPTATION
+    }
+
+    private fun planStatus(value: String?): PlanStatus {
+        val raw = value?.trim()?.uppercase()?.takeIf { it.isNotEmpty() } ?: return PlanStatus.DRAFT
+        return PlanStatus.entries.firstOrNull { it.name == raw } ?: PlanStatus.DRAFT
     }
 }

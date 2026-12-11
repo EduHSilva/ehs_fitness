@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -59,6 +60,7 @@ import com.ehs.fitness.ui.appViewModel
 fun DietScreen(
     onCreateMeal: () -> Unit,
     onEditMeal: (Int) -> Unit,
+    onOpenShoppingList: () -> Unit,
 ) {
     val vm: DietViewModel = appViewModel {
         DietViewModel(
@@ -102,6 +104,15 @@ fun DietScreen(
                     Icon(Icons.Filled.Refresh, contentDescription = "Atualizar", modifier = Modifier.size(17.dp))
                     Spacer(Modifier.size(6.dp))
                     Text("Atualizar")
+                }
+                OutlinedButton(
+                    onClick = onOpenShoppingList,
+                    enabled = !state.loading,
+                    shape = RoundedCornerShape(9.dp),
+                ) {
+                    Icon(Icons.Filled.ShoppingCart, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.size(6.dp))
+                    Text("Lista de compras")
                 }
                 if (state.canManage) {
                     Button(onClick = onCreateMeal, shape = RoundedCornerShape(9.dp)) {

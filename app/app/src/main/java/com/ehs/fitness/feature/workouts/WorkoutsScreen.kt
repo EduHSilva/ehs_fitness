@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
@@ -41,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -53,7 +55,9 @@ import com.ehs.fitness.core.ui.components.LoadingScreen
 import com.ehs.fitness.core.ui.components.PageState
 import com.ehs.fitness.core.ui.components.RefreshableLazyColumn
 import com.ehs.fitness.core.ui.theme.FitnessTheme
+import com.ehs.fitness.data.model.TrainingPlan
 import com.ehs.fitness.data.model.Workout
+import com.ehs.fitness.domain.plans.Periodization
 import com.ehs.fitness.domain.workouts.WorkoutFormat
 import com.ehs.fitness.ui.appViewModel
 
@@ -69,6 +73,7 @@ fun WorkoutsScreen(
             it.trainingRepository,
             it.studentRepository,
             it.loadOverrides,
+            it.planRepository,
             it.sessionManager.session.value?.user?.roles.orEmpty(),
         )
     }
@@ -135,6 +140,10 @@ fun WorkoutsScreen(
             )
         }
 
+        state.activePlan?.let { plan ->
+            item { ActivePlanNote(plan) }
+        }
+
         state.actionError?.let { message ->
             item { ErrorBanner(message) }
         }
@@ -190,6 +199,49 @@ fun WorkoutsScreen(
             },
             onDismiss = { pendingDelete = null },
         )
+    }
+}
+
+@Composable
+private fun ActivePlanNote(plan: TrainingPlan) {
+    val phase = Periodization.currentPhase(plan)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        color = FitnessTheme.colors.primarySoft,
+        border = BorderStroke(1.dp, FitnessTheme.colors.border),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                Icons.Filled.Layers,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+            Column {
+                Text(
+                    "Plano ativo · ${plan.name}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    listOfNotNull(
+                        if (plan.currentWeek > 0) {
+                            "Semana ${plan.currentWeek} de ${plan.durationWeeks}"
+                        } else {
+                            null
+                        },
+                        phase?.let(Periodization::phaseLabel),
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

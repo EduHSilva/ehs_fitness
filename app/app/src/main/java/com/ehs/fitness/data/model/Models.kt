@@ -46,6 +46,9 @@ data class MealFood(
     val carbs: Double = 0.0,
     val fat: Double = 0.0,
     val fiber: Double = 0.0,
+    /** Medida caseira de referência do catálogo (ex.: "fatia" ≈ 25 g). */
+    val portionLabel: String = "",
+    val portionGrams: Double = 0.0,
 )
 
 data class Meal(
@@ -118,4 +121,45 @@ data class Professional(
     val id: String,
     val name: String,
     val domains: List<String> = emptyList(),
+)
+
+// ---------------------------------------------------------------------------
+// Planos de treino (periodização)
+// ---------------------------------------------------------------------------
+
+/** Tipo da fase sequencial do macrocliclo. */
+enum class PlanPhaseType { ADAPTATION, PROGRESSION, DELOAD }
+
+/** Situação do plano; só o `ACTIVE` vale para a execução. */
+enum class PlanStatus { DRAFT, ACTIVE, ENDED }
+
+/** Treino vinculado a uma fase (o plano referencia, não copia). */
+data class PlanWorkout(
+    val id: Int,
+    val name: String,
+    val dayOfWeek: Int = 0,
+)
+
+data class PlanPhase(
+    val id: Int? = null,
+    val type: PlanPhaseType,
+    val position: Int = 0,
+    val durationWeeks: Int = 0,
+    val loadAdjustmentPercent: Int = 0,
+    val notes: String = "",
+    val startDate: String = "",
+    val endDate: String = "",
+    val workouts: List<PlanWorkout> = emptyList(),
+)
+
+/** Plano de periodização com as datas derivadas pela API. */
+data class TrainingPlan(
+    val id: Int,
+    val name: String,
+    val startDate: String,
+    val endDate: String,
+    val durationWeeks: Int,
+    val status: PlanStatus,
+    val currentWeek: Int = 0,
+    val phases: List<PlanPhase> = emptyList(),
 )

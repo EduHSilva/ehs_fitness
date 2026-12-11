@@ -80,6 +80,26 @@ interface StudentApi {
     suspend fun links(): Envelope<List<MyLinkDto>>
 }
 
+interface PlanApi {
+    @GET("fitness/plans")
+    suspend fun list(): Envelope<List<PlanDto>>
+
+    @GET("fitness/plans/{id}")
+    suspend fun get(@Path("id") id: Int): Envelope<PlanDto>
+
+    @POST("fitness/plans")
+    suspend fun create(@Body body: SavePlanRequest): Envelope<PlanDto>
+
+    @PUT("fitness/plans/{id}")
+    suspend fun update(@Path("id") id: Int, @Body body: SavePlanRequest): Envelope<PlanDto>
+
+    @DELETE("fitness/plans/{id}")
+    suspend fun delete(@Path("id") id: Int): Envelope<PlanDto>
+
+    @POST("fitness/plans/{id}/activate")
+    suspend fun activate(@Path("id") id: Int): Envelope<PlanDto>
+}
+
 interface ProfessionalApi {
     @GET("fitness/professionals")
     suspend fun list(): Envelope<List<ProfessionalDto>>

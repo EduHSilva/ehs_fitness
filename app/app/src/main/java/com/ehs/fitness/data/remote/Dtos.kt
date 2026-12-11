@@ -257,6 +257,8 @@ data class MealFoodDto(
     val carbs: Double? = null,
     val fat: Double? = null,
     val fiber: Double? = null,
+    @SerialName("portion_label") val portionLabel: String? = null,
+    @SerialName("portion_grams") val portionGrams: Double? = null,
 )
 
 @Serializable
@@ -265,4 +267,60 @@ data class MealDto(
     val name: String? = null,
     val hour: String? = null,
     val foods: List<MealFoodDto>? = null,
+)
+
+// ---------------------------------------------------------------------------
+// Planos de treino (periodização — serviço fitness)
+// ---------------------------------------------------------------------------
+
+@Serializable
+data class PlanWorkoutDto(
+    val id: Int? = null,
+    val name: String? = null,
+    @SerialName("dayOfWeek") val dayOfWeek: Int? = null,
+)
+
+@Serializable
+data class PlanPhaseDto(
+    val id: Int? = null,
+    val type: String? = null,
+    val position: Int? = null,
+    @SerialName("duration_weeks") val durationWeeks: Int = 0,
+    @SerialName("load_adjustment_percent") val loadAdjustmentPercent: Int = 0,
+    val notes: String? = null,
+    @SerialName("start_date") val startDate: String? = null,
+    @SerialName("end_date") val endDate: String? = null,
+    val workouts: List<PlanWorkoutDto>? = null,
+)
+
+@Serializable
+data class PlanDto(
+    val id: Int? = null,
+    val name: String? = null,
+    @SerialName("student_id") val studentId: String? = null,
+    @SerialName("author_id") val authorId: String? = null,
+    @SerialName("start_date") val startDate: String? = null,
+    @SerialName("end_date") val endDate: String? = null,
+    @SerialName("duration_weeks") val durationWeeks: Int = 0,
+    val status: String? = null,
+    @SerialName("current_week") val currentWeek: Int = 0,
+    @SerialName("ended_at") val endedAt: String? = null,
+    val phases: List<PlanPhaseDto>? = null,
+)
+
+@Serializable
+data class SavePlanRequest(
+    val name: String,
+    @SerialName("start_date") val startDate: String,
+    @SerialName("duration_weeks") val durationWeeks: Int,
+    val phases: List<SavePlanPhaseRequest>,
+)
+
+@Serializable
+data class SavePlanPhaseRequest(
+    val type: String,
+    @SerialName("duration_weeks") val durationWeeks: Int,
+    @SerialName("load_adjustment_percent") val loadAdjustmentPercent: Int,
+    val notes: String,
+    @SerialName("workout_ids") val workoutIds: List<Int>,
 )

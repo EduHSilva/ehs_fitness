@@ -50,6 +50,8 @@ object MealDraft {
             carbs = food.carbs,
             fat = food.fat,
             fiber = food.fiber,
+            portionLabel = food.portionLabel,
+            portionGrams = food.portionGrams,
         )
     }
 
@@ -64,6 +66,8 @@ object MealDraft {
                 carbs = food.carbs,
                 fat = food.fat,
                 fiber = food.fiber,
+                portionLabel = food.portionLabel,
+                portionGrams = food.portionGrams,
             ),
             quantity = food.quantity.toString(),
             observation = food.observation,

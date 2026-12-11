@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ehs.fitness.core.network.userMessage
 import com.ehs.fitness.data.model.ManagedLink
+import com.ehs.fitness.data.model.TrainingPlan
 import com.ehs.fitness.data.model.Workout
 import com.ehs.fitness.data.repository.LoadOverrideRepository
+import com.ehs.fitness.data.repository.PlanRepository
 import com.ehs.fitness.data.repository.StudentRepository
 import com.ehs.fitness.data.repository.TrainingSessionRepository
 import com.ehs.fitness.data.repository.WorkoutRepository
@@ -26,6 +28,7 @@ data class WorkoutsUiState(
     val workouts: List<Workout> = emptyList(),
     val expandedId: Int? = null,
     val activeWorkoutId: Int? = null,
+    val activePlan: TrainingPlan? = null,
     val managedBy: String? = null,
     val canManage: Boolean = false,
     val deletingId: Int? = null,
@@ -36,6 +39,7 @@ class WorkoutsViewModel(
     private val training: TrainingSessionRepository,
     private val students: StudentRepository,
     private val loadOverrides: LoadOverrideRepository,
+    private val plans: PlanRepository,
     private val roles: List<String> = emptyList(),
 ) : ViewModel() {
     private val _state = MutableStateFlow(WorkoutsUiState())
@@ -65,6 +69,7 @@ class WorkoutsViewModel(
                         workouts = workouts,
                         expandedId = it.expandedId?.takeIf { id -> workouts.any { workout -> workout.id == id } },
                         activeWorkoutId = activeWorkoutId,
+                        activePlan = activePlanOrNull(),
                         managedBy = managedBy,
                         canManage = canManage,
                     )
@@ -77,12 +82,22 @@ class WorkoutsViewModel(
                         loading = false,
                         refreshing = false,
                         error = e.userMessage("Não foi possível carregar seus treinos."),
+                        activePlan = activePlanOrNull(),
                         managedBy = managedBy,
                         canManage = canManage,
                     )
                 }
             }
         }
+    }
+
+    /** Plano ativo é apenas um indicativo na lista; falha não impede os treinos. */
+    private suspend fun activePlanOrNull(): TrainingPlan? = try {
+        plans.activePlan()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
     }
 
     /** Volta do formulário/execução: recarrega sem piscar a lista. */

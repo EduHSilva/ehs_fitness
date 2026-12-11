@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonSearch
@@ -72,8 +73,11 @@ import com.ehs.fitness.feature.diet.DietFormScreen
 import com.ehs.fitness.feature.diet.DietScreen
 import com.ehs.fitness.feature.history.HistoryScreen
 import com.ehs.fitness.feature.home.HomeScreen
+import com.ehs.fitness.feature.plans.PlanFormScreen
+import com.ehs.fitness.feature.plans.PlansScreen
 import com.ehs.fitness.feature.professionals.ProfessionalsScreen
 import com.ehs.fitness.feature.profile.ProfileScreen
+import com.ehs.fitness.feature.shopping.ShoppingListScreen
 import com.ehs.fitness.feature.workouts.TrainingScreen
 import com.ehs.fitness.feature.workouts.WorkoutFormScreen
 import com.ehs.fitness.feature.workouts.WeekPlanScreen
@@ -90,6 +94,7 @@ private data class Destination(
 private val drawerDestinations = listOf(
     Destination(Routes.HOME, Icons.Filled.Home, "Início"),
     Destination(Routes.WORKOUTS, Icons.Filled.FitnessCenter, "Treinos"),
+    Destination(Routes.PLANS, Icons.Filled.Layers, "Planos"),
     Destination(Routes.WEEK, Icons.Filled.CalendarMonth, "Agenda semanal"),
     Destination(Routes.DIET, Icons.Filled.Restaurant, "Alimentação"),
     Destination(Routes.PROFESSIONALS, Icons.Filled.PersonSearch, "Profissionais"),
@@ -133,18 +138,23 @@ private fun MainScaffold(user: AuthUser, onLogout: () -> Unit) {
 
     val formRoute = route == Routes.TRAINING ||
         route == Routes.WORKOUT_FORM ||
-        route == Routes.MEAL_FORM
+        route == Routes.MEAL_FORM ||
+        route == Routes.PLAN_FORM ||
+        route == Routes.SHOPPING
 
     val title = when (route) {
         Routes.WORKOUTS -> "Treinos"
+        Routes.PLANS -> "Planos"
         Routes.WEEK -> "Agenda semanal"
         Routes.DIET -> "Alimentação"
+        Routes.SHOPPING -> "Lista de compras"
         Routes.PROFESSIONALS -> "Profissionais"
         Routes.HISTORY -> "Registros"
         Routes.PROFILE -> "Perfil"
         Routes.TRAINING -> "Execução"
         Routes.WORKOUT_FORM -> "Treino"
         Routes.MEAL_FORM -> "Refeição"
+        Routes.PLAN_FORM -> "Plano de treino"
         else -> "Início"
     }
 
@@ -278,10 +288,41 @@ private fun MainScaffold(user: AuthUser, onLogout: () -> Unit) {
                     composable(Routes.WEEK) {
                         WeekPlanScreen()
                     }
+                    composable(Routes.PLANS) {
+                        PlansScreen(
+                            onCreatePlan = { navController.navigate(Routes.planForm()) },
+                            onEditPlan = { planId -> navController.navigate(Routes.planForm(planId)) },
+                        )
+                    }
+                    composable(
+                        route = Routes.PLAN_FORM,
+                        arguments = listOf(
+                            navArgument(Routes.PLAN_FORM_ID_ARG) {
+                                type = NavType.IntType
+                                defaultValue = -1
+                            },
+                        ),
+                    ) { entry ->
+                        PlanFormScreen(
+                            planId = entry.arguments
+                                ?.getInt(Routes.PLAN_FORM_ID_ARG)
+                                ?.takeIf { it > 0 },
+                            onClose = { navController.popBackStack() },
+                        )
+                    }
                     composable(Routes.DIET) {
                         DietScreen(
                             onCreateMeal = { navController.navigate(Routes.mealForm()) },
                             onEditMeal = { mealId -> navController.navigate(Routes.mealForm(mealId)) },
+                            onOpenShoppingList = { navController.navigate(Routes.SHOPPING) },
+                        )
+                    }
+                    composable(Routes.SHOPPING) {
+                        ShoppingListScreen(
+                            onOpenDiet = {
+                                navController.popBackStack()
+                                go(Routes.DIET)
+                            },
                         )
                     }
                     composable(
