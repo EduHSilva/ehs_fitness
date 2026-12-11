@@ -13,8 +13,9 @@ por ambiente para consumir a API externa. O app Flutter legado foi removido.
 ## Escopo do produto
 
 - **Web**: superfície de gestão. O aluno sem profissional cria e mantém os próprios
-  treinos, agenda e dieta. `HEALTH_PERSONAL` gerencia treinos/agenda dos alunos
-  vinculados e `HEALTH_NUTRITIONIST` gerencia a dieta; ambos leem o plano completo.
+  treinos, planos de periodização, agenda e dieta. `HEALTH_PERSONAL` gerencia
+  treinos/planos/agenda dos alunos vinculados e `HEALTH_NUTRITIONIST` gerencia a dieta;
+  ambos leem o plano completo.
 - **App Android**: consulta e execução para o aluno (início, treinos, agenda, dieta,
   registros, perfil e diretório de profissionais). O aluno sem profissional e o próprio
   profissional também cadastram, editam e excluem **treinos** e **refeições** no app; a
@@ -126,6 +127,12 @@ O app contorna o que dá e o restante está registrado no TODO do backend:
   fatia = 25 g); a quantidade continua em gramas e os clientes usam a porção só como atalho.
 - `GET /fitness/workout?id=` e `GET /fitness/diet/meal?id=` respondem 404 para id
   inexistente.
+- Planos de periodização: `GET/POST /fitness/plans`, `GET|PUT|DELETE /fitness/plans/{id}`
+  e `POST /fitness/plans/{id}/activate` (um plano `ACTIVE` por aluno). O payload envia
+  `{name, start_date, duration_weeks, phases[{type, duration_weeks,
+  load_adjustment_percent, notes, workout_ids[]}]}`; a resposta traz `status`,
+  `current_week` e as fases com `position` e datas derivadas. O app ainda não tem tela de
+  planos (consulta virá depois) — o contrato já é o que ele vai consumir.
 - `GET /fitness/professionals` lista personal trainers e nutricionistas ativos
   (`id`, `name`, `domains`) para o diretório do app. Agrega as roles `HEALTH_PERSONAL`
   e `HEALTH_NUTRITIONIST` via `users` (`/internal/profiles/by-role`), exige chamada
@@ -158,6 +165,13 @@ O app contorna o que dá e o restante está registrado no TODO do backend:
   O calendário mostra os minutos de cardio em cada dia e a média por dia de cardio nas
   estatísticas; está em `pages/history.vue` e o acesso pelos alunos vinculados em
   `pages/students.vue`.
+- Planos de periodização: `/plans` usa `features/plans/` — `periodization.ts` (puro:
+  encadeamento das fases, datas, rótulos e validação local), `plans.api.ts` e
+  `usePlans.ts`. O formulário define nome, início, duração em semanas e fases
+  sequenciais (adaptação/progressão/deload) com semanas, ajuste de carga em %, observação
+  e treinos vinculados; a linha do tempo é pré-visualizada antes de salvar. Ativar e
+  excluir pedem confirmação; o aluno com personal ativo vê a tela em somente leitura
+  ("Gerenciado por <profissional>").
 - Proxy da API: `web/server/api/[...path].ts`.
 - Configuração local: `web/.env`, com `URL_API`.
 
