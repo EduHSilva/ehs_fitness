@@ -137,6 +137,8 @@
 - Ajuste de carga: entre `-60%` e `+50%`; o deload exige ajuste negativo e as demais fases
   não podem reduzir a carga. O percentual incide sobre a carga dos exercícios dos treinos
   da fase na execução (o app aplica localmente; o backend não reescreve os treinos).
+  Referência prática usada nos defaults: o deload reduz de 40% a 60% do volume/carga e a
+  progressão fica na faixa de 2,5% a 10% por semana.
 - Cada fase referencia treinos já cadastrados do aluno (`workout_ids`), sem duplicar
   exercícios; excluir um treino remove o vínculo da fase e a fase mantém os demais.
 - No máximo **um plano ativo por aluno**: ativar um plano encerra o anterior (`ENDED` com

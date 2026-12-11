@@ -37,9 +37,9 @@ const PHASE_BY_TYPE: Record<PlanPhaseType, PhaseTypeOption> = {
   DELOAD: {
     value: 'DELOAD',
     label: 'Deload',
-    hint: 'Semana leve para recuperar antes do próximo bloco.',
+    hint: 'Semana leve: reduza de 40% a 60% do volume ou da carga para recuperar.',
     defaultWeeks: 1,
-    defaultLoad: -30
+    defaultLoad: -40
   }
 }
 
