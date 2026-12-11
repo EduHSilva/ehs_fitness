@@ -68,7 +68,12 @@ fun HomeScreen(
     onOpenHistory: () -> Unit,
 ) {
     val vm: HomeViewModel = appViewModel {
-        HomeViewModel(it.workoutRepository, it.dietRepository, it.trackingRepository)
+        HomeViewModel(
+            it.workoutRepository,
+            it.dietRepository,
+            it.trackingRepository,
+            it.workoutLogRepository,
+        )
     }
     val state by vm.state.collectAsStateWithLifecycle()
 

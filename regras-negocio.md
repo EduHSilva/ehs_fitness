@@ -46,6 +46,8 @@
 | Criar, editar e excluir refeição | Sim | Não | Próprio (leitura dos alunos) | Próprio + alunos vinculados |
 | Listar/gerenciar alunos e convites | Não | Não | Sim | Sim |
 | Ver config e acompanhamento diário | Sim | Sim | Próprio + alunos (registros somente leitura) | Próprio + alunos (registros somente leitura) |
+| Registrar treino do dia e mudanças de carga | Sim | Sim (dado de atividade) | Próprio | Próprio |
+| Ler registro de treino/carga do aluno vinculado | Não | Não | Sim (vínculo ativo) | Sim (vínculo ativo) |
 
 - "Profissional no domínio" significa personal para treinos/agenda e nutricionista
   para dieta. O aluno pode ter os dois ao mesmo tempo; cada vínculo bloqueia a edição
@@ -119,7 +121,9 @@
   houver conexão e a regra de escrita do plano permitir, ele também é gravado no plano
   (`PUT /fitness/workout/load`, `workout_id` + `exercise_id` + `load`) e o ajuste local é
   dispensado. Aluno com profissional ativo recebe `403`: nesse caso (ou sem conexão) a
-  carga continua valendo apenas no app, com aviso na tela.
+  carga continua valendo apenas no app, com aviso na tela. Independentemente do
+  resultado do `PUT`, o ajuste que realmente muda o valor também vai para o registro de
+  treino como delta de carga (ver Registro de treino).
 
 ## Dieta
 
@@ -168,6 +172,42 @@
 - O app também expõe a tela Registros (calendário mensal, filtros, minutos de cardio por
   dia e média por dia de cardio); cada aluno vê apenas os próprios registros.
 
+## Registro de treino (somente mudanças)
+
+- Ao concluir uma execução, o app grava um **registro diário** do treino
+  (`PUT /fitness/workout/log`), idempotente por aluno + dia: repetir a conclusão no
+  mesmo dia atualiza a mesma linha em vez de criar uma sessão nova. O registro guarda
+  `workout_id`, o nome do treino no momento da execução (`workout_name`, para continuar
+  legível depois de o plano ser editado/excluído), `completed_at`, `cardio_minutes` e
+  `notes`.
+- Ajustes de carga durante a execução viram **deltas append-only**
+  (`POST /fitness/workout/log/load`), gravados somente quando o valor efetivo muda em
+  relação ao último conhecido — a última mudança registrada ou, na ausência dela, a
+  carga prescrita no plano. Repetir o mesmo valor não cria linha; carga ausente (`null`)
+  e `0` são o mesmo "sem carga" e o valor é arredondado em duas casas.
+- Permissões: o registro é **dado de atividade do aluno**. O aluno grava sempre os
+  próprios registros, inclusive com profissional ativo no domínio — a regra de escrita
+  do plano (`403` com personal ativo) **não** se aplica a ele. Ninguém grava por outro
+  aluno: `student_id` diferente do usuário do token responde `403`. A leitura aceita
+  `student_id` para qualquer profissional com vínculo ativo (personal ou nutricionista);
+  aluno inexistente ou sem vínculo responde `404`.
+- Leitura por dia (`GET /fitness/workout/log?date=`, ausente = hoje, `404` sem registro) e
+  por intervalo (`GET /fitness/workout/logs?from=&to=`, inclusivo, máximo 366 dias como
+  em `config/history`, ordenado por data, `[]` quando vazio). Os deltas do intervalo são
+  lidos em `GET /fitness/workout/log/loads?from=&to=&workout_id=`.
+- Relação com o acompanhamento diário: o registro de treino é **complementar** e não
+  substitui `config/history`. Ao concluir, o app continua gravando `trained = true` e
+  somando o cardio em `/fitness/config/history` (cartão do início e tela Registros); o
+  registro diário e os deltas alimentam a evolução do treino e da carga.
+- Offline e falhas: o delta é salvo no aparelho numa fila por conta
+  (`SharedPreferences`) e reenviado de forma best-effort ao abrir o início ou concluir
+  outro treino, mantendo apenas o último valor pendente por exercício e dia. Erro de
+  validação (`400`/`403`/`404`) é descartado para não travar a fila; sem conexão, sessão
+  expirada, `429` ou `5xx` a mudança permanece para a próxima tentativa. O registro
+  diário não tem fila: se falhar, o app avisa na tela e a próxima conclusão no mesmo dia
+  repete o upsert.
+- O web não escreve esses registros; o histórico (`/history`) permanece somente leitura.
+
 ## App Android
 
 - Telas: início, treinos, agenda semanal, alimentação, registros, profissionais e
@@ -212,7 +252,7 @@
 - Convites, aceite/recusa e encerramento de vínculo são feitos no web; o app não gerencia
   vínculos. A agenda semanal também é gerida apenas no web.
 
-## Contrato do backend (atualizado em 2026-12-02)
+## Contrato do backend (atualizado em 2026-12-11)
 
 Rotas expostas pelo gateway em `/fitness/**` (Swagger em `/fitness/swagger/index.html`).
 `student_id` é opcional nas rotas de plano: ausente = o próprio usuário do token.
@@ -262,6 +302,22 @@ Rotas expostas pelo gateway em `/fitness/**` (Swagger em `/fitness/swagger/index
   grava a carga de um exercício do treino (0 = sem carga) respeitando a mesma regra de
   escrita do plano (`400` carga/ids inválidos, `404` treino ou exercício inexistente,
   `403` aluno com profissional ativo).
+- `PUT /fitness/workout/log` — body `{workout_id, date?, cardio_minutes?, notes?,
+  student_id?}`; upsert do treino concluído no dia (`date` ausente = hoje, não pode ser
+  futura; notas até 500 caracteres; cardio até 1440 min). Responde o registro com
+  `eventDate`, `workout_name`, `completed_at`, `cardio_minutes` e `notes`. Escreve
+  somente o próprio registro: `student_id` de outro aluno responde `403` e `404` quando
+  o treino não pertence ao aluno.
+- `GET /fitness/workout/log?date=` — registro do dia (`404` sem registro); aceita
+  `student_id` para leitura do profissional com vínculo ativo.
+- `GET /fitness/workout/logs?from=&to=` — registros do intervalo (inclusivo, máximo 366
+  dias, ordenado por data, `[]` quando vazio); aceita `student_id`.
+- `POST /fitness/workout/log/load` — body `{workout_id, exercise_id, load, date?,
+  student_id?}`; delta de carga append-only, gravado só quando muda em relação ao último
+  valor conhecido (última mudança ou carga do plano). A resposta traz `created` (`false`
+  quando nada foi gravado), `eventDate`, `workout_id`, `exercise_id` e `load`.
+- `GET /fitness/workout/log/loads?from=&to=&workout_id?` — deltas do intervalo
+  (inclusivo, máximo 366 dias); aceita `student_id`.
 - `GET/PUT /fitness/workouts/week` devolvem os 7 dias (`workoutId` nulo = descanso);
   listas vazias voltam como `[]`; refeição expõe `food_id` e `food_name` (o legado
   `tag_id` carrega o mesmo id); ids inexistentes respondem `404`; `GET /fitness/config/user`
@@ -273,7 +329,9 @@ Rotas expostas pelo gateway em `/fitness/**` (Swagger em `/fitness/swagger/index
   navegador a `PATCH /fitness/students/links/:id`.
 - Swagger (`fitness/docs`) regenerado em 2026-11-18: inclui `duration_seconds`,
   `student_id` na configuração, `GET /students/links` e `direction` nos convites.
-  `GET /professionals` entrou depois (2026-12-02).
+  `GET /professionals` entrou depois (2026-12-02). Em 2026-12-11 entraram
+  `PUT/GET /workout/log`, `GET /workout/logs`, `POST /workout/log/load` e
+  `GET /workout/log/loads` (tag "Registro de treino").
 
 ## Pendências de implementação
 
@@ -285,4 +343,10 @@ vinculados; o app gerencia o próprio plano e entra em somente leitura com
   removida/ocultada até o produto priorizar e existir contrato.
 - Cálculo de calorias/consistência no dashboard da home (a dieta mostra o total do dia;
   a home ainda deriva o resumo dos dados carregados).
+- Web: o histórico (`/history`) ainda não exibe o treino do dia nem a evolução de carga
+  do registro `workout/logs`. O calendário continua baseado no acompanhamento diário
+  (`config/history`), que é o que a tela mostra; a exibição do registro de treino no web
+  fica para quando a tela deixar de depender só dos tipos ativos do acompanhamento.
+- App: o registro diário não tem fila offline (só os deltas de carga têm). Se o upsert
+  falhar, o app avisa e repete na próxima conclusão do mesmo dia.
 

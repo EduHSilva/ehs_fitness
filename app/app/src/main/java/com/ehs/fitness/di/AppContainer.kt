@@ -15,11 +15,13 @@ import com.ehs.fitness.data.remote.TrackingApi
 import com.ehs.fitness.data.remote.WorkoutApi
 import com.ehs.fitness.data.repository.AuthRepository
 import com.ehs.fitness.data.repository.DietRepository
+import com.ehs.fitness.data.repository.LoadChangeQueueRepository
 import com.ehs.fitness.data.repository.LoadOverrideRepository
 import com.ehs.fitness.data.repository.ProfessionalRepository
 import com.ehs.fitness.data.repository.StudentRepository
 import com.ehs.fitness.data.repository.TrackingRepository
 import com.ehs.fitness.data.repository.TrainingSessionRepository
+import com.ehs.fitness.data.repository.WorkoutLogRepository
 import com.ehs.fitness.data.repository.WorkoutRepository
 import kotlinx.serialization.json.Json
 
@@ -46,6 +48,11 @@ class AppContainer(context: Context) {
     val trackingRepository = TrackingRepository(retrofit.create(TrackingApi::class.java))
     val trainingRepository = TrainingSessionRepository(prefs, json)
     val loadOverrides = LoadOverrideRepository(prefs, sessionManager, json)
+    val loadChangeQueue = LoadChangeQueueRepository(prefs, sessionManager, json)
+    val workoutLogRepository = WorkoutLogRepository(
+        retrofit.create(WorkoutApi::class.java),
+        loadChangeQueue,
+    )
     val restVibrator = RestVibrator(appContext)
 
     val googleWebClientId: String = BuildConfig.GOOGLE_WEB_CLIENT_ID

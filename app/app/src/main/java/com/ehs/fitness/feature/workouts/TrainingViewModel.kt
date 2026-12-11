@@ -7,7 +7,9 @@ import com.ehs.fitness.core.network.userMessage
 import com.ehs.fitness.data.repository.LoadOverrideRepository
 import com.ehs.fitness.data.repository.TrackingRepository
 import com.ehs.fitness.data.repository.TrainingSessionRepository
+import com.ehs.fitness.data.repository.WorkoutLogRepository
 import com.ehs.fitness.data.repository.WorkoutRepository
+import com.ehs.fitness.domain.workouts.LoadChanges
 import com.ehs.fitness.domain.workouts.TrainingLoads
 import com.ehs.fitness.domain.workouts.TrainingSession
 import kotlinx.coroutines.CancellationException
@@ -31,6 +33,9 @@ data class TrainingUiState(
     val trackingSaving: Boolean = false,
     val trackingSaved: Boolean = false,
     val trackingError: String? = null,
+    val dayLogSaving: Boolean = false,
+    val dayLogSaved: Boolean = false,
+    val dayLogError: String? = null,
 )
 
 class TrainingViewModel(
@@ -38,6 +43,7 @@ class TrainingViewModel(
     private val sessions: TrainingSessionRepository,
     private val tracking: TrackingRepository,
     private val loadOverrides: LoadOverrideRepository,
+    private val workoutLogs: WorkoutLogRepository,
     private val restVibrator: RestVibrator,
 ) : ViewModel() {
     private val _state = MutableStateFlow(TrainingUiState())
@@ -91,7 +97,10 @@ class TrainingViewModel(
         val next = session.completeSeries(System.currentTimeMillis())
         sessions.save(next)
         publish(next)
-        if (next.isFinished && !session.isFinished) markWorkoutTrained(next)
+        if (next.isFinished && !session.isFinished) {
+            markWorkoutTrained(next)
+            registerDayLog(next)
+        }
     }
 
     fun selectExercise(index: Int) {
@@ -113,17 +122,27 @@ class TrainingViewModel(
      * Ajusta a carga: fica salva no aparelho na hora e, quando a API aceita,
      * também é gravada no plano. Com profissional ativo (403) o ajuste local
      * continua valendo nas próximas execuções.
+     *
+     * O histórico de carga só recebe uma linha quando o valor muda; o envio é
+     * independente do `PUT /fitness/workout/load` (funciona com 403 ou offline,
+     * caindo na fila local).
      */
     fun updateLoad(load: Double) {
         val session = _state.value.session ?: return
         val exercise = session.currentExercise ?: return
         if (_state.value.loadSaving) return
         val safe = load.coerceIn(0.0, 1000.0)
+        val previous = exercise.load
         val updated = session.updateLoad(safe, System.currentTimeMillis())
         sessions.save(updated)
         loadOverrides.save(exercise.exerciseId, safe)
         _state.update { it.copy(loadSaving = true, loadError = null) }
         publish(updated)
+        if (LoadChanges.changed(previous, safe)) {
+            viewModelScope.launch {
+                workoutLogs.registerLoadChange(session.workoutId, exercise.exerciseId, safe)
+            }
+        }
         viewModelScope.launch {
             try {
                 workouts.updateLoad(session.workoutId, exercise.exerciseId, safe)
@@ -168,6 +187,37 @@ class TrainingViewModel(
                         trackingSaving = false,
                         trackingError = e.userMessage(
                             "Treino concluído, mas não foi possível registrar o acompanhamento de hoje.",
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Registra o treino concluído no registro diário (`PUT /fitness/workout/log`),
+     * um por dia e idempotente, e reenvia deltas de carga que ficaram na fila.
+     * É independente do acompanhamento diário, que continua somando treino/cardio.
+     */
+    private fun registerDayLog(completed: TrainingSession) {
+        if (_state.value.dayLogSaved || _state.value.dayLogSaving) return
+        _state.update { it.copy(dayLogSaving = true, dayLogError = null) }
+        viewModelScope.launch {
+            workoutLogs.flushPending()
+            try {
+                workoutLogs.registerDay(
+                    workoutId = completed.workoutId,
+                    cardioMinutes = completed.completedCardioMinutes,
+                )
+                _state.update { it.copy(dayLogSaving = false, dayLogSaved = true) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(
+                        dayLogSaving = false,
+                        dayLogError = e.userMessage(
+                            "Treino concluído, mas não foi possível registrar o treino do dia.",
                         ),
                     )
                 }

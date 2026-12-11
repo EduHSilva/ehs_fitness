@@ -111,6 +111,47 @@ data class UpdateWorkoutLoadRequest(
 )
 
 // ---------------------------------------------------------------------------
+// Registro de treino do dia (upsert diário + deltas de carga)
+// ---------------------------------------------------------------------------
+
+@Serializable
+data class WorkoutLogDto(
+    val id: Int? = null,
+    @SerialName("eventDate") val eventDate: String? = null,
+    @SerialName("workout_id") val workoutId: Int? = null,
+    @SerialName("workout_name") val workoutName: String? = null,
+    @SerialName("completed_at") val completedAt: String? = null,
+    @SerialName("cardio_minutes") val cardioMinutes: Double = 0.0,
+    val notes: String = "",
+)
+
+@Serializable
+data class UpsertWorkoutLogRequest(
+    @SerialName("workout_id") val workoutId: Int,
+    val date: String? = null,
+    @SerialName("cardio_minutes") val cardioMinutes: Double? = null,
+    val notes: String? = null,
+)
+
+@Serializable
+data class LoadChangeDto(
+    val id: Int? = null,
+    val created: Boolean = false,
+    @SerialName("eventDate") val eventDate: String? = null,
+    @SerialName("workout_id") val workoutId: Int? = null,
+    @SerialName("exercise_id") val exerciseId: Int? = null,
+    val load: Double = 0.0,
+)
+
+@Serializable
+data class CreateLoadChangeRequest(
+    @SerialName("workout_id") val workoutId: Int,
+    @SerialName("exercise_id") val exerciseId: Int,
+    val load: Double,
+    val date: String? = null,
+)
+
+// ---------------------------------------------------------------------------
 // Vínculos com profissionais (serviço fitness)
 // ---------------------------------------------------------------------------
 

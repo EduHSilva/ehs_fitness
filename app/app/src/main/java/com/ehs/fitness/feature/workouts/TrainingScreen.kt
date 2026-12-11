@@ -67,6 +67,7 @@ fun TrainingScreen(workoutId: Int, onClose: () -> Unit) {
             it.trainingRepository,
             it.trackingRepository,
             it.loadOverrides,
+            it.workoutLogRepository,
             it.restVibrator,
         )
     }
@@ -94,6 +95,8 @@ fun TrainingScreen(workoutId: Int, onClose: () -> Unit) {
             trackingSaving = state.trackingSaving,
             trackingSaved = state.trackingSaved,
             trackingError = state.trackingError,
+            dayLogSaved = state.dayLogSaved,
+            dayLogError = state.dayLogError,
             onRestart = vm::restart,
             onDone = {
                 vm.finish()
@@ -508,6 +511,8 @@ private fun FinishedTraining(
     trackingSaving: Boolean,
     trackingSaved: Boolean,
     trackingError: String?,
+    dayLogSaved: Boolean,
+    dayLogError: String?,
     onRestart: () -> Unit,
     onDone: () -> Unit,
 ) {
@@ -587,6 +592,34 @@ private fun FinishedTraining(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        if (dayLogSaved) {
+            Spacer(Modifier.height(6.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                    tint = FitnessTheme.colors.success,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    "Registro do dia salvo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (dayLogError != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                dayLogError,
+                style = MaterialTheme.typography.bodySmall,
+                color = FitnessTheme.colors.danger,
+                textAlign = TextAlign.Center,
+            )
         }
         Spacer(Modifier.height(26.dp))
         Button(
