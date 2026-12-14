@@ -113,6 +113,12 @@ useSeoMeta({ title: 'Treinos' })
           >
             <UIcon name="i-lucide-calendar-days" /> Agenda
           </NuxtLink>
+          <NuxtLink
+            :to="{ path: '/export', query: $route.query }"
+            class="secondary-button"
+          >
+            <UIcon name="i-lucide-file-down" /> Exportar
+          </NuxtLink>
           <button
             class="round-button"
             aria-label="Atualizar"
@@ -428,6 +434,12 @@ useSeoMeta({ title: 'Treinos' })
                   <small class="technique-hint">
                     {{ TECHNIQUE_OPTIONS.find(option => option.value === exercise.technique)?.description }}
                   </small>
+                </div><div class="exercise-notes-field">
+                  <label>Observação do exercício<input
+                    v-model="exercise.notes"
+                    maxlength="500"
+                    placeholder="Ex.: controlar a descida e subir explosivo"
+                  ></label>
                 </div>
               </article>
             </div>
@@ -529,7 +541,10 @@ useSeoMeta({ title: 'Treinos' })
               v-for="exercise in workout.exercises || []"
               :key="exercise.id"
             >
-              <span>{{ exercise.name }}</span><small>{{ exerciseDetail(exercise) }}</small>
+              <span class="exercise-name">{{ exercise.name }}<small
+                v-if="exercise.notes"
+                class="exercise-note"
+              >{{ exercise.notes }}</small></span><small>{{ exerciseDetail(exercise) }}</small>
             </li>
           </ul>
         </article>

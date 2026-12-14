@@ -883,6 +883,9 @@ input[type=checkbox], input[type=radio] { accent-color: var(--color-primary); }
 .exercise-fields-cardio { grid-template-columns: repeat(2, 1fr); }
 .exercise-fields-technique { grid-template-columns: repeat(2, 1fr); }
 .exercise-fields-technique .technique-hint { grid-column: 1 / -1; color: var(--color-subtle); font-size: 11px; }
+.exercise-notes-field { margin-top: 10px; }
+.exercise-notes-field label { display: grid; gap: 6px; color: var(--color-muted); font-size: 11px; }
+.exercise-notes-field input { height: 34px; padding: 0 8px; font-size: 12px; }
 .form-two-columns { grid-template-columns: 1fr 180px; margin: 0 0 18px; }
 .search-input { position: relative; display: block; }
 .search-input svg { position: absolute; top: 50%; left: 11px; width: 16px; color: var(--color-subtle); transform: translateY(-50%); z-index: 1; }
@@ -951,6 +954,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--color-primary); }
 .workout-card-actions svg { width: 16px; }
 .exercise-list { margin: 0; padding: 0 18px 12px; list-style: none; }
 .exercise-list li:last-child { border-bottom: 0; }
+.exercise-list .exercise-name { display: grid; gap: 2px; }
+.exercise-list .exercise-note { color: var(--color-subtle); text-align: left; font-weight: 500; }
 
 /* ============================================================
    Planos de treino (periodização)
@@ -1156,6 +1161,80 @@ input[type=checkbox], input[type=radio] { accent-color: var(--color-primary); }
 .theme-option.active svg { color: var(--color-primary); }
 
 /* ============================================================
+   Exportação / impressão do plano
+   ============================================================ */
+.export-document {
+  max-width: 900px;
+  margin: 0 auto;
+  color: var(--color-text);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.export-cover {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px 26px;
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--color-primary-strong), var(--color-primary) 62%, var(--color-secondary));
+}
+.export-brand { display: flex; align-items: center; gap: 11px; }
+.export-brand .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 11px; color: var(--color-primary); background: #fff; }
+.export-brand .brand-mark svg { width: 20px; }
+.export-brand div { display: grid; gap: 2px; }
+.export-brand b { font: 600 17px var(--font-heading); }
+.export-brand small { color: rgba(255, 255, 255, .72); font-size: 10px; }
+.export-cover-meta { text-align: right; }
+.export-cover-meta p { margin: 0 0 6px; color: rgba(255, 255, 255, .72); font-size: 9px; font-weight: 700; letter-spacing: 1.2px; }
+.export-cover-meta h1 { margin: 0 0 5px; font-size: 26px; letter-spacing: -.02em; }
+.export-cover-meta span { color: rgba(255, 255, 255, .78); font-size: 11px; }
+.export-intro { margin: 18px 0 0; color: var(--color-muted); font-size: 12.5px; line-height: 1.6; }
+.export-section { margin-top: 26px; }
+.export-section > h2 { margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--color-border); color: var(--color-text); font: 600 17px var(--font-heading); letter-spacing: -.01em; }
+.export-card { margin-top: 12px; padding: 16px 18px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); }
+.export-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.export-card-head h3 { margin: 0 0 4px; font-size: 15px; }
+.export-card-head p { margin: 0; color: var(--color-muted); font-size: 11.5px; }
+.export-badge { flex: none; padding: 4px 9px; border-radius: 999px; color: var(--color-primary); background: var(--color-primary-soft); font-size: 10px; font-weight: 700; }
+.export-timeline { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+.export-timeline > li { padding: 11px 12px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-bg); }
+.export-phase-head { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+.export-phase-head span { color: var(--color-muted); font-size: 11px; text-align: right; }
+.export-note { margin: 6px 0 0; color: var(--color-text); font-size: 11.5px; }
+.export-muted { margin: 5px 0 0; color: var(--color-muted); font-size: 11px; }
+.export-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.export-week-day { display: grid; gap: 4px; min-height: 56px; padding: 8px; border: 1px solid var(--color-border); border-radius: 9px; background: var(--color-surface); }
+.export-week-day b { color: var(--color-primary); font-size: 10px; text-transform: uppercase; }
+.export-week-day span { color: var(--color-text); font-size: 11px; line-height: 1.3; }
+.export-table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 11.5px; }
+.export-table th { padding: 6px 8px; border-bottom: 1px solid var(--color-border-strong); color: var(--color-subtle); font-size: 9.5px; font-weight: 700; letter-spacing: .7px; text-align: left; text-transform: uppercase; }
+.export-table td { padding: 7px 8px; border-bottom: 1px solid var(--color-border); vertical-align: top; }
+.export-table tr:last-child td { border-bottom: 0; }
+.export-table td:first-child { min-width: 150px; }
+.export-table td:nth-child(2) { color: var(--color-muted); }
+.export-food-observation { color: var(--color-muted); font-weight: 500; }
+.export-total { margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--color-border); color: var(--color-text); font-size: 11.5px; font-weight: 700; }
+.export-day-total { margin-top: 12px; padding: 12px 14px; border-radius: 10px; color: var(--color-primary-strong); background: var(--color-primary-soft); font-size: 12.5px; font-weight: 700; }
+.export-empty { margin: 0; padding: 14px; border: 1px dashed var(--color-border-strong); border-radius: 10px; color: var(--color-muted); font-size: 12px; }
+.export-footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 26px; padding-top: 12px; border-top: 1px solid var(--color-border); color: var(--color-subtle); font-size: 10px; }
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  .no-print, .app-sidebar, .student-switcher { display: none !important; }
+  body { background: #fff !important; }
+  .export-app { display: block; background: #fff; }
+  .export-main { width: 100%; max-width: none; margin: 0; padding: 0; }
+  .export-document { max-width: none; }
+  .export-cover { border-radius: 0; }
+  .export-section { break-inside: auto; }
+  .export-card, .export-timeline > li, .export-week-day { break-inside: avoid; page-break-inside: avoid; box-shadow: none; }
+  .export-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .export-section > h2 { break-after: avoid; page-break-after: avoid; }
+}
+
+/* ============================================================
    Responsivo
    ============================================================ */
 @media (max-width: 1100px) {
@@ -1215,6 +1294,11 @@ input[type=checkbox], input[type=radio] { accent-color: var(--color-primary); }
   .module-intro > svg { width: 52px; margin: 0; }
   .meal-card li, .exercise-list li { flex-direction: column; align-items: flex-start; gap: 3px; }
   .meal-card small, .exercise-list small { text-align: left; }
+  .export-cover { flex-direction: column; }
+  .export-cover-meta { text-align: left; }
+  .export-week { grid-template-columns: repeat(2, 1fr); }
+  .export-phase-head { flex-direction: column; gap: 4px; }
+  .export-phase-head span { text-align: left; }
 }
 
 @media (max-width: 540px) {

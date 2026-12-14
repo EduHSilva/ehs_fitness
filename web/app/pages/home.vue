@@ -81,6 +81,12 @@ useSeoMeta({ title: 'Início' })
           <h1>Olá, {{ firstName }}</h1>
         </div>
         <div class="topbar-actions">
+          <NuxtLink
+            :to="{ path: '/export', query: $route.query }"
+            class="secondary-button"
+          >
+            <UIcon name="i-lucide-file-down" /> Exportar PDF
+          </NuxtLink>
           <button
             class="round-button"
             aria-label="Atualizar painel"

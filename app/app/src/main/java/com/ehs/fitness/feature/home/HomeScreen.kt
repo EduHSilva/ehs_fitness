@@ -19,10 +19,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -63,9 +68,13 @@ import java.util.Locale
 fun HomeScreen(
     user: AuthUser,
     onOpenWorkouts: () -> Unit,
+    onOpenPlans: () -> Unit,
     onOpenDiet: () -> Unit,
     onOpenWeek: () -> Unit,
+    onOpenProfessionals: () -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenShopping: () -> Unit,
+    onOpenProfile: () -> Unit,
 ) {
     val vm: HomeViewModel = appViewModel {
         HomeViewModel(
@@ -308,19 +317,40 @@ fun HomeScreen(
             }
 
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickAction(
-                        icon = Icons.Filled.Restaurant,
-                        label = "Refeições",
-                        onClick = onOpenDiet,
-                        modifier = Modifier.weight(1f),
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "ACESSO RÁPIDO",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = FitnessTheme.colors.subtle,
                     )
-                    QuickAction(
-                        icon = Icons.Filled.CalendarMonth,
-                        label = "Agenda",
-                        onClick = onOpenWeek,
-                        modifier = Modifier.weight(1f),
+                    val shortcuts = listOf(
+                        Triple(Icons.Filled.FitnessCenter, "Treinos", onOpenWorkouts),
+                        Triple(Icons.Filled.Layers, "Planos", onOpenPlans),
+                        Triple(Icons.Filled.CalendarMonth, "Agenda", onOpenWeek),
+                        Triple(Icons.Filled.Restaurant, "Alimentação", onOpenDiet),
+                        Triple(Icons.Filled.PersonSearch, "Profissionais", onOpenProfessionals),
+                        Triple(Icons.Filled.EventAvailable, "Registros", onOpenHistory),
+                        Triple(Icons.Filled.ShoppingCart, "Compras", onOpenShopping),
+                        Triple(Icons.Filled.Person, "Perfil", onOpenProfile),
                     )
+                    shortcuts.chunked(2).forEach { line ->
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            line.forEach { (icon, label, action) ->
+                                QuickAction(
+                                    icon = icon,
+                                    label = label,
+                                    onClick = action,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            if (line.size == 1) {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
                 }
             }
 

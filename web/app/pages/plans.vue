@@ -160,6 +160,12 @@ useSeoMeta({ title: 'Planos de treino' })
           >
             <UIcon name="i-lucide-dumbbell" /> Treinos
           </NuxtLink>
+          <NuxtLink
+            :to="{ path: '/export', query: $route.query }"
+            class="secondary-button"
+          >
+            <UIcon name="i-lucide-file-down" /> Exportar
+          </NuxtLink>
           <button
             class="round-button"
             aria-label="Atualizar planos"

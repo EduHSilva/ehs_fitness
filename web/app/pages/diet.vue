@@ -57,6 +57,11 @@ useSeoMeta({ title: 'Alimentação' })
             class="secondary-button"
           >
             <UIcon name="i-lucide-shopping-cart" /> Lista de compras
+          </NuxtLink><NuxtLink
+            :to="{ path: '/export', query: $route.query }"
+            class="secondary-button"
+          >
+            <UIcon name="i-lucide-file-down" /> Exportar
           </NuxtLink><button
             v-if="!readOnly"
             class="secondary-button"

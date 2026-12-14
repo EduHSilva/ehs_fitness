@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ active: 'home' | 'diet' | 'shopping' | 'workouts' | 'plans' | 'agenda' | 'tracking' | 'history' | 'students' | 'profile' }>()
+defineProps<{ active: 'home' | 'diet' | 'shopping' | 'workouts' | 'plans' | 'agenda' | 'tracking' | 'history' | 'students' | 'profile' | 'export' }>()
 
 const router = useRouter()
 const { isProfessional, clear } = useSession()
@@ -59,6 +59,12 @@ function logout() {
       ><UIcon name="i-lucide-users" /> Alunos</NuxtLink>
     </nav>
     <div class="sidebar-bottom">
+      <NuxtLink
+        to="/export"
+        :class="{ active: active === 'export' }"
+      >
+        <UIcon name="i-lucide-file-down" /> Exportar plano
+      </NuxtLink>
       <NuxtLink
         to="/profile"
         :class="{ active: active === 'profile' }"
