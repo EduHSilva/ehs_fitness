@@ -8,6 +8,10 @@ useSeoMeta({
 const route = useRoute()
 
 onMounted(() => {
+  const strava = route.query.strava
+  if (strava === 'connected' || strava === 'error') {
+    return navigateTo({ path: '/profile', query: { strava } }, { replace: true })
+  }
   const invite = route.query.invite
   if (typeof invite !== 'string' || !invite.trim()) return
   storeInviteToken(invite)

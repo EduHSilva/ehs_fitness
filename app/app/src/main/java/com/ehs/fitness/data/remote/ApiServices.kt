@@ -121,3 +121,17 @@ interface TrackingApi {
     @PUT("fitness/config/history")
     suspend fun updateToday(@Body body: UpdateHistoryRequest): Envelope<HistoryDto>
 }
+
+interface StravaApi {
+    @GET("fitness/strava/status")
+    suspend fun status(): Envelope<StravaStatusDto>
+
+    @POST("fitness/strava/connect")
+    suspend fun connect(): Envelope<StravaConnectDto>
+
+    @POST("fitness/strava/sync")
+    suspend fun sync(): Envelope<StravaSyncDto>
+
+    @DELETE("fitness/strava/disconnect")
+    suspend fun disconnect(): Envelope<StravaDisconnectDto>
+}

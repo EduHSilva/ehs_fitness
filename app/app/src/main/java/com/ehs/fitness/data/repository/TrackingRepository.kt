@@ -27,7 +27,7 @@ class TrackingRepository(private val api: TrackingApi) {
             api.updateToday(
                 UpdateHistoryRequest(
                     creatine = tracking.creatine,
-                    cardio = tracking.cardio,
+                    cardio = tracking.manualMinutes,
                     trained = tracking.trained,
                 ),
             ).unwrap(),
