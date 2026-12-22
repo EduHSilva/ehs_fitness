@@ -11,6 +11,7 @@ import com.ehs.fitness.domain.workouts.PendingLoadChange
 import kotlinx.coroutines.CancellationException
 import retrofit2.HttpException
 import java.time.LocalDate
+import com.ehs.fitness.core.time.AppClock
 
 /**
  * Registro de treino do dia (upsert idempotente por aluno + data) e mudanças de
@@ -20,7 +21,7 @@ import java.time.LocalDate
 class WorkoutLogRepository(
     private val api: WorkoutApi,
     private val queue: LoadChangeQueueRepository,
-    private val today: () -> LocalDate = { LocalDate.now() },
+    private val today: () -> LocalDate = { AppClock.today() },
 ) {
     /** Registra o treino do dia, vinculando o treino executado; repetir atualiza a mesma linha. */
     suspend fun registerDay(

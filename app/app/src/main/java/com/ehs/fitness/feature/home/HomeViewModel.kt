@@ -93,6 +93,10 @@ class HomeViewModel(
         register(_state.value.trackingToday.copy(creatine = value))
     }
 
+    fun setCardio(minutes: Double) {
+        register(_state.value.trackingToday.copy(cardio = minutes.coerceAtLeast(0.0)))
+    }
+
     private fun register(next: DailyTracking) {
         if (_state.value.trackingSaving) return
         viewModelScope.launch {

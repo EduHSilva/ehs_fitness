@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.YearMonth
+import com.ehs.fitness.core.time.AppClock
 
 data class HistoryUiState(
     val loading: Boolean = true,
@@ -24,7 +25,7 @@ data class HistoryUiState(
     val monthLoading: Boolean = false,
     val error: String? = null,
     val config: TrackingConfig? = null,
-    val month: YearMonth = YearMonth.now(),
+    val month: YearMonth = AppClock.currentMonth(),
     val filter: TrackingType? = null,
     val days: List<TrackingDay> = emptyList(),
 ) {
@@ -83,7 +84,7 @@ class HistoryViewModel(private val repository: TrackingRepository) : ViewModel()
     }
 
     fun goToday() {
-        val month = YearMonth.now()
+        val month = AppClock.currentMonth()
         if (month == _state.value.month) return
         _state.update { it.copy(month = month) }
         loadMonth(month)

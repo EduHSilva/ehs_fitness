@@ -28,17 +28,24 @@ import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,13 +68,14 @@ import com.ehs.fitness.data.model.Workout
 import com.ehs.fitness.domain.workouts.WeekPlan
 import com.ehs.fitness.domain.workouts.WorkoutFormat
 import com.ehs.fitness.ui.appViewModel
-import java.time.LocalDate
+import com.ehs.fitness.core.time.AppClock
 import java.util.Locale
 
 @Composable
 fun HomeScreen(
     user: AuthUser,
     onOpenWorkouts: () -> Unit,
+    onStartWorkout: (Int) -> Unit,
     onOpenPlans: () -> Unit,
     onOpenDiet: () -> Unit,
     onOpenWeek: () -> Unit,
@@ -88,11 +96,12 @@ fun HomeScreen(
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshTracking() }
 
-    val today = LocalDate.now().dayOfWeek.value
+    val today = AppClock.today().dayOfWeek.value
     val firstName = user.name.trim().substringBefore(' ').ifBlank { "atleta" }
     val todayWorkout = WeekPlan.todayWorkout(state.workouts, today)
     val next = WeekPlan.nextWorkout(state.workouts, today)
     val plannedDays = state.workouts.count { it.dayOfWeek in 1..7 }
+    val todayDone = state.trackingToday.trained
 
     RefreshableLazyColumn(
         isRefreshing = state.refreshing,
@@ -131,6 +140,8 @@ fun HomeScreen(
                 FocusCard(
                     todayWorkout = todayWorkout?.name,
                     next = next?.let { (day, workout) -> "${WeekPlan.dayLabel(day)} · ${workout.name}" },
+                    todayDone = todayDone,
+                    onStartToday = todayWorkout?.let { workout -> { onStartWorkout(workout.id) } },
                     onOpenWorkouts = onOpenWorkouts,
                 )
             }
@@ -164,6 +175,7 @@ fun HomeScreen(
                         saving = state.trackingSaving,
                         error = state.trackingError,
                         onCreatine = vm::setCreatine,
+                        onCardio = vm::setCardio,
                         onOpenHistory = onOpenHistory,
                     )
                 }
@@ -250,6 +262,7 @@ fun HomeScreen(
             item {
                 val upcoming: Pair<Int, Workout>? = todayWorkout?.let { today to it } ?: next
                 if (upcoming != null) {
+                    val isToday = upcoming.first == today
                     ContentCard {
                         Row(
                             Modifier.fillMaxWidth(),
@@ -257,7 +270,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                if (upcoming.first == today) "TREINO DE HOJE" else "PRÓXIMO TREINO",
+                                if (isToday) "TREINO DE HOJE" else "PRÓXIMO TREINO",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                             )
@@ -283,14 +296,43 @@ fun HomeScreen(
                             )
                         }
                         Spacer(Modifier.height(14.dp))
-                        Button(
-                            onClick = onOpenWorkouts,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(44.dp),
-                            shape = RoundedCornerShape(9.dp),
-                        ) {
-                            Text("Ver treinos")
+                        if (isToday) {
+                            Button(
+                                onClick = { onStartWorkout(upcoming.second.id) },
+                                enabled = !todayDone,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(44.dp),
+                                shape = RoundedCornerShape(9.dp),
+                            ) {
+                                Icon(
+                                    Icons.Filled.CheckCircle.takeIf { todayDone } ?: Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (todayDone) "Treino concluído" else "Iniciar treino")
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = onOpenWorkouts,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(42.dp),
+                                shape = RoundedCornerShape(9.dp),
+                            ) {
+                                Text("Ver treinos")
+                            }
+                        } else {
+                            Button(
+                                onClick = onOpenWorkouts,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(44.dp),
+                                shape = RoundedCornerShape(9.dp),
+                            ) {
+                                Text("Ver treinos")
+                            }
                         }
                     }
                 } else {
@@ -406,7 +448,13 @@ fun HomeScreen(
 }
 
 @Composable
-private fun FocusCard(todayWorkout: String?, next: String?, onOpenWorkouts: () -> Unit) {
+private fun FocusCard(
+    todayWorkout: String?,
+    next: String?,
+    todayDone: Boolean,
+    onStartToday: (() -> Unit)?,
+    onOpenWorkouts: () -> Unit,
+) {
     Box(
         Modifier
             .fillMaxWidth()
@@ -440,24 +488,49 @@ private fun FocusCard(todayWorkout: String?, next: String?, onOpenWorkouts: () -
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                if (todayWorkout != null) "O treino de hoje já está definido. Vamos?"
-                else if (next != null) "Seu próximo treino da semana está pronto."
-                else "Cadastre um treino e comece a acompanhar sua rotina.",
+                when {
+                    todayWorkout != null && todayDone -> "Treino de hoje concluído. Bom trabalho!"
+                    todayWorkout != null -> "O treino de hoje já está definido. Vamos?"
+                    next != null -> "Seu próximo treino da semana está pronto."
+                    else -> "Cadastre um treino e comece a acompanhar sua rotina."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f),
             )
             Spacer(Modifier.height(4.dp))
-            Button(
-                onClick = onOpenWorkouts,
-                shape = RoundedCornerShape(10.dp),
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.onPrimary,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                ),
-            ) {
-                Text("Abrir treinos", fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.width(6.dp))
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
+            if (onStartToday != null) {
+                Button(
+                    onClick = onStartToday,
+                    enabled = !todayDone,
+                    shape = RoundedCornerShape(10.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.onPrimary,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        disabledContainerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.55f),
+                        disabledContentColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                    ),
+                ) {
+                    Icon(
+                        if (todayDone) Icons.Filled.CheckCircle else Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (todayDone) "Treino concluído" else "Iniciar treino", fontWeight = FontWeight.SemiBold)
+                }
+            } else {
+                Button(
+                    onClick = onOpenWorkouts,
+                    shape = RoundedCornerShape(10.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.onPrimary,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                    ),
+                ) {
+                    Text("Abrir treinos", fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
+                }
             }
         }
     }
@@ -470,6 +543,7 @@ private fun DailyTrackingCard(
     saving: Boolean,
     error: String?,
     onCreatine: (Boolean) -> Unit,
+    onCardio: (Double) -> Unit,
     onOpenHistory: () -> Unit,
 ) {
     ContentCard {
@@ -544,10 +618,36 @@ private fun DailyTrackingCard(
             }
             Spacer(Modifier.height(8.dp))
             ProgressBar(fraction = (today.cardio / config.dailyCardio).toFloat())
+            Spacer(Modifier.height(10.dp))
+            var cardioInput by rememberSaveable(today.cardio) { mutableStateOf(editableMinutes(today.cardio)) }
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OutlinedTextField(
+                    value = cardioInput,
+                    onValueChange = { value ->
+                        if (value.isEmpty() || value.all(Char::isDigit)) cardioInput = value.take(4)
+                    },
+                    label = { Text("Minutos") },
+                    singleLine = true,
+                    enabled = !saving,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f),
+                )
+                Button(
+                    onClick = { onCardio((cardioInput.toDoubleOrNull() ?: 0.0).coerceAtMost(1440.0)) },
+                    enabled = !saving,
+                    shape = RoundedCornerShape(9.dp),
+                    modifier = Modifier.height(48.dp),
+                ) {
+                    Text("Salvar")
+                }
+            }
             Spacer(Modifier.height(6.dp))
             Text(
-                if (today.cardio > 0.0) "Cardio registrado ao concluir o treino."
-                else "Registrado ao concluir um treino com cardio.",
+                "Registre manualmente ou conclua um treino com cardio.",
                 style = MaterialTheme.typography.labelSmall,
                 color = FitnessTheme.colors.subtle,
             )
@@ -621,9 +721,9 @@ private fun TrackingSectionDivider() {
 
 private fun trackingHint(config: TrackingConfig): String = when {
     config.showWorkout && config.cardioEnabled ->
-        "Treino e cardio são registrados ao concluir um treino."
+        "Treino entra ao concluir um treino; cardio pode ser manual ou automático."
     config.showWorkout -> "O treino é registrado ao concluir um treino."
-    config.cardioEnabled -> "O cardio é registrado ao concluir um treino com cardio."
+    config.cardioEnabled -> "Registre o cardio manualmente ou ao concluir um treino com cardio."
     else -> "Solicitado pelo seu profissional no web."
 }
 
@@ -643,6 +743,9 @@ private fun trackingTitle(config: TrackingConfig): String {
 private fun trackingMinutes(value: Double): String =
     if (value % 1.0 == 0.0) value.toInt().toString()
     else String.format(Locale.forLanguageTag("pt-BR"), "%.1f", value)
+
+private fun editableMinutes(value: Double): String =
+    if (value <= 0.0) "" else if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
 
 @Composable
 private fun MetricCard(value: String, label: String, modifier: Modifier = Modifier) {

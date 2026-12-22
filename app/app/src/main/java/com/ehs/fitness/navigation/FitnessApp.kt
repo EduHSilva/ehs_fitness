@@ -140,6 +140,7 @@ private fun MainScaffold(user: AuthUser, onLogout: () -> Unit) {
                     HomeScreen(
                         user = user,
                         onOpenWorkouts = { go(Routes.WORKOUTS) },
+                        onStartWorkout = { workoutId -> navController.navigate(Routes.training(workoutId)) },
                         onOpenPlans = { go(Routes.PLANS) },
                         onOpenDiet = { go(Routes.DIET) },
                         onOpenWeek = { go(Routes.WEEK) },

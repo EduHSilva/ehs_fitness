@@ -6,6 +6,7 @@ import com.ehs.fitness.data.model.PlanStatus
 import com.ehs.fitness.data.model.PlanWorkout
 import com.ehs.fitness.data.model.TrainingPlan
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /** Limites espelhados do backend (`fitness/schemas/plan`). */
@@ -174,8 +175,10 @@ object Periodization {
     }
 
     // -----------------------------------------------------------------------
-    // Datas (ISO `YYYY-MM-DD` em UTC, como a API devolve)
+    // Datas (ISO `YYYY-MM-DD`), calculadas no fuso de negócio.
     // -----------------------------------------------------------------------
+    private val businessZone: ZoneId = runCatching { ZoneId.of("America/Sao_Paulo") }
+        .getOrDefault(ZoneId.systemDefault())
 
     fun parseIsoDate(value: String): LocalDate? {
         if (!ISO_DATE.matches(value)) return null
@@ -187,7 +190,7 @@ object Periodization {
         return date.plusDays(days.toLong()).toString()
     }
 
-    fun todayIso(today: LocalDate = LocalDate.now()): String = today.toString()
+    fun todayIso(today: LocalDate = LocalDate.now(businessZone)): String = today.toString()
 
     /** Último dia (inclusivo) do plano; vazio quando a data de início é inválida. */
     fun planEndDate(startDate: String, weeks: Int): String {

@@ -267,6 +267,19 @@ useSeoMeta({ title: 'Configurações' })
           <p class="skills-hint">
             O tema fica salvo neste navegador e também pode seguir a preferência do sistema.
           </p>
+
+          <div class="section-heading" style="margin-top: 20px">
+            <div>
+              <p>INTEGRAÇÕES</p>
+              <h2>Strava</h2>
+            </div>
+          </div>
+          <button class="secondary-button" type="button" disabled title="Em breve">
+            <UIcon name="i-lucide-activity" /> Conectar com Strava
+          </button>
+          <p class="skills-hint">
+            Em breve: importe suas atividades do Strava para registrar o cardio automaticamente.
+          </p>
         </aside>
       </section>
     </main>

@@ -197,6 +197,26 @@ fun ProfileScreen(onLogout: () -> Unit) {
 
                 Spacer(Modifier.height(12.dp))
                 ScreenDivider()
+                Spacer(Modifier.height(12.dp))
+                Text("Integrações", style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {},
+                    enabled = false,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                ) {
+                    Text("Conectar com Strava", style = MaterialTheme.typography.labelMedium)
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Em breve: importe suas atividades do Strava para registrar o cardio automaticamente.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Spacer(Modifier.height(12.dp))
+                ScreenDivider()
                 Spacer(Modifier.height(4.dp))
                 TextButton(
                     onClick = { openExternal(context, privacyPolicyUrl) },

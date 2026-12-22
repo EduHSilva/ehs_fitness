@@ -53,6 +53,7 @@ import com.ehs.fitness.domain.tracking.TrackingType
 import com.ehs.fitness.ui.appViewModel
 import java.time.LocalDate
 import java.time.YearMonth
+import com.ehs.fitness.core.time.AppClock
 
 private val weekdayLabels = listOf("S", "T", "Q", "Q", "S", "S", "D")
 
@@ -306,7 +307,7 @@ private fun CalendarCard(
                         date = date,
                         types = types,
                         cardioMinutes = if (record != null && TrackingType.CARDIO in types) record.cardio else 0.0,
-                        isToday = date == LocalDate.now(),
+                        isToday = date == AppClock.today(),
                         modifier = Modifier.weight(1f),
                     )
                 }
