@@ -3,6 +3,8 @@ import {
   activeTypes,
   availableFilters,
   buildMonthGrid,
+  cardioBreakdownLabel,
+  cardioSources,
   dayTypes,
   formatMinutes,
   historyList,
@@ -92,6 +94,8 @@ describe('tipos e estatísticas', () => {
       workoutDays: 2,
       cardioDays: 2,
       cardioMinutes: 65.5,
+      manualCardioMinutes: 65.5,
+      stravaCardioMinutes: 0,
       cardioAverage: 32.75
     })
     expect(monthStats(days, { showCreatine: false, showWorkout: false, dailyCardio: 0 }))
@@ -101,8 +105,37 @@ describe('tipos e estatísticas', () => {
         workoutDays: 0,
         cardioDays: 0,
         cardioMinutes: 0,
+        manualCardioMinutes: 0,
+        stravaCardioMinutes: 0,
         cardioAverage: 0
       })
+  })
+
+  it('separa o cardio manual do cardio importado do Strava', () => {
+    expect(cardioSources(day('2026-11-02', { cardio: 30 }))).toEqual({ manual: 30, strava: 0 })
+    expect(cardioSources(day('2026-11-02', { cardio: 55, manualCardio: 10, stravaCardio: 45 })))
+      .toEqual({ manual: 10, strava: 45 })
+    expect(cardioSources(day('2026-11-02', { cardio: 20, manualCardio: 0, stravaCardio: 20 })))
+      .toEqual({ manual: 0, strava: 20 })
+    expect(cardioSources(day('2026-11-02', { cardio: 15, stravaCardio: 30 })))
+      .toEqual({ manual: 0, strava: 30 })
+    expect(cardioBreakdownLabel(day('2026-11-02', { cardio: 55, manualCardio: 10, stravaCardio: 45 })))
+      .toBe('10 min manual + 45 min Strava')
+    expect(cardioBreakdownLabel(day('2026-11-02', { cardio: 20, manualCardio: 0, stravaCardio: 20 })))
+      .toBe('20 min Strava')
+    expect(cardioBreakdownLabel(day('2026-11-02', { cardio: 30 }))).toBe('30 min manual')
+    expect(cardioBreakdownLabel(day('2026-11-02', {}))).toBe('')
+
+    const mixed = [
+      day('2026-11-02', { cardio: 60, manualCardio: 15, stravaCardio: 45 }),
+      day('2026-11-03', { cardio: 20, manualCardio: 0, stravaCardio: 20 }),
+      day('2026-11-04', { cardio: 10, manualCardio: 10, stravaCardio: 0 })
+    ]
+    const stats = monthStats(mixed, config)
+    expect(stats.cardioMinutes).toBe(90)
+    expect(stats.manualCardioMinutes).toBe(25)
+    expect(stats.stravaCardioMinutes).toBe(65)
+    expect(stats.cardioDays).toBe(3)
   })
 
   it('formata minutos de cardio', () => {

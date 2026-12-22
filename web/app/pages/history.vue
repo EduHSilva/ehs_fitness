@@ -5,6 +5,7 @@ import {
   TYPE_ICONS,
   TYPE_LABELS,
   WEEKDAY_LABELS,
+  cardioBreakdownLabel,
   dayTypes,
   formatMinutes,
   type CalendarCell
@@ -46,12 +47,26 @@ function cardioMinutes(date: string) {
   return typesFor(date).includes('cardio') ? recordFor(date)?.cardio ?? 0 : 0
 }
 
+function cardioBreakdown(date: string) {
+  const day = recordFor(date)
+  return day ? cardioBreakdownLabel(day) : ''
+}
+
 function cellLabel(cell: NonNullable<CalendarCell>) {
   const names = typesFor(cell.date).map(type => TYPE_LABELS[type])
   const cardio = cardioMinutes(cell.date)
-  const detail = cardio > 0 ? `, ${formatMinutes(cardio)} de cardio` : ''
+  const breakdown = cardio > 0 ? cardioBreakdown(cell.date) : ''
+  const detail = cardio > 0 ? `, ${breakdown || `${formatMinutes(cardio)} de cardio`}` : ''
   return `${cell.day} de ${label.value}: ${names.length ? names.join(', ') : 'sem registro'}${detail}`
 }
+
+const cardioComposition = computed(() => {
+  if (stats.value.stravaCardioMinutes <= 0) return ''
+  const parts: string[] = []
+  if (stats.value.manualCardioMinutes > 0) parts.push(`${formatMinutes(stats.value.manualCardioMinutes)} manual`)
+  parts.push(`${formatMinutes(stats.value.stravaCardioMinutes)} Strava`)
+  return parts.join(' + ')
+})
 
 onMounted(async () => {
   await Promise.all([loadContext(), load()])
@@ -202,6 +217,9 @@ useSeoMeta({ title: 'Registros' })
               <template v-if="stats.cardioDays">
                 · média {{ formatMinutes(stats.cardioAverage) }}/dia
               </template>
+              <template v-if="cardioComposition">
+                <br>{{ cardioComposition }}
+              </template>
             </small>
           </article>
         </section>
@@ -248,6 +266,7 @@ useSeoMeta({ title: 'Registros' })
                 <span
                   v-if="cardioMinutes(cell.date) > 0"
                   class="history-day-cardio"
+                  :title="cardioBreakdown(cell.date)"
                 >{{ formatMinutes(cardioMinutes(cell.date)) }}</span>
               </template>
             </div>

@@ -182,6 +182,12 @@ useSeoMeta({ title: 'Acompanhamento' })
             >
           </label>
         </div>
+        <p
+          v-if="cardioEnabled"
+          class="skills-hint"
+        >
+          O total de cardio do dia soma o registro manual e as atividades importadas do Strava.
+        </p>
 
         <div class="form-actions">
           <button

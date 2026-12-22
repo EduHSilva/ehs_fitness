@@ -75,15 +75,50 @@ data class TrackingConfig(
 data class DailyTracking(
     val creatine: Boolean = false,
     val trained: Boolean = false,
+    /** Total de cardio do dia (manual + Strava). */
     val cardio: Double = 0.0,
-)
+    /** Cardio lançado manualmente; nulo em respostas antigas (= `cardio`). */
+    val manualCardio: Double? = null,
+    /** Cardio importado do Strava; nulo em respostas antigas (= 0). */
+    val stravaCardio: Double? = null,
+) {
+    val manualMinutes: Double get() = (manualCardio ?: cardio).coerceAtLeast(0.0)
+    val stravaMinutes: Double get() = (stravaCardio ?: 0.0).coerceAtLeast(0.0)
+}
 
 /** Registro diário com a data, usado no calendário de acompanhamento. */
 data class TrackingDay(
     val date: LocalDate,
     val creatine: Boolean = false,
     val trained: Boolean = false,
+    /** Total de cardio do dia (manual + Strava). */
     val cardio: Double = 0.0,
+    val manualCardio: Double? = null,
+    val stravaCardio: Double? = null,
+)
+
+/** Situação pública da integração com o Strava (sem tokens). */
+data class StravaStatus(
+    val configured: Boolean = false,
+    val connected: Boolean = false,
+    val athleteId: Long? = null,
+    val athleteName: String = "",
+    val scope: String = "",
+    val connectedAt: String? = null,
+    val lastSyncedAt: String? = null,
+)
+
+data class StravaConnect(
+    val authorizeUrl: String,
+    val expiresAt: String? = null,
+)
+
+data class StravaSyncResult(
+    val imported: Int = 0,
+    val updated: Int = 0,
+    val totalSynced: Int = 0,
+    val datesAffected: List<String> = emptyList(),
+    val totalStravaCardio: Double = 0.0,
 )
 
 /**

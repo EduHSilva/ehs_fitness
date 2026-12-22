@@ -176,7 +176,16 @@ class TrainingViewModel(
                 val today = tracking.today()
                 val cardio = completed.completedCardioMinutes
                 if (!today.trained || cardio > 0.0) {
-                    tracking.register(today.copy(trained = true, cardio = today.cardio + cardio))
+                    val strava = today.stravaMinutes
+                    val manual = today.manualMinutes + cardio
+                    tracking.register(
+                        today.copy(
+                            trained = true,
+                            cardio = manual + strava,
+                            manualCardio = manual,
+                            stravaCardio = strava,
+                        ),
+                    )
                 }
                 _state.update { it.copy(trackingSaving = false, trackingSaved = true) }
             } catch (e: CancellationException) {

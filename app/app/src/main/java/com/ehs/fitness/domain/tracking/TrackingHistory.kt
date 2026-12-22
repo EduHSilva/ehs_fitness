@@ -18,6 +18,8 @@ data class TrackingStats(
     val workoutDays: Int = 0,
     val cardioDays: Int = 0,
     val cardioMinutes: Double = 0.0,
+    val manualCardioMinutes: Double = 0.0,
+    val stravaCardioMinutes: Double = 0.0,
 ) {
     /** Média de minutos por dia com cardio (0 quando não houve cardio). */
     val cardioAverage: Double
@@ -49,6 +51,13 @@ object TrackingHistory {
         return types
     }
 
+    /** Separa o cardio do dia em manual e Strava, com fallback para respostas antigas. */
+    fun cardioSources(day: TrackingDay): Pair<Double, Double> {
+        val strava = (day.stravaCardio ?: 0.0).coerceAtLeast(0.0)
+        val manual = (day.manualCardio ?: (day.cardio - strava).coerceAtLeast(0.0)).coerceAtLeast(0.0)
+        return manual to strava
+    }
+
     fun stats(days: List<TrackingDay>, config: TrackingConfig?, month: YearMonth): TrackingStats {
         val active = activeTypes(config).toSet()
         var registered = 0
@@ -56,6 +65,8 @@ object TrackingHistory {
         var workout = 0
         var cardioDays = 0
         var cardioMinutes = 0.0
+        var manualCardioMinutes = 0.0
+        var stravaCardioMinutes = 0.0
         for (day in days) {
             if (YearMonth.from(day.date) != month) continue
             val hasCreatine = TrackingType.CREATINE in active && day.creatine
@@ -66,6 +77,9 @@ object TrackingHistory {
             if (hasCardio) {
                 cardioDays++
                 cardioMinutes += day.cardio
+                val (manual, strava) = cardioSources(day)
+                manualCardioMinutes += manual
+                stravaCardioMinutes += strava
             }
             if (hasCreatine || hasWorkout || hasCardio) registered++
         }
@@ -75,6 +89,8 @@ object TrackingHistory {
             workoutDays = workout,
             cardioDays = cardioDays,
             cardioMinutes = cardioMinutes,
+            manualCardioMinutes = manualCardioMinutes,
+            stravaCardioMinutes = stravaCardioMinutes,
         )
     }
 

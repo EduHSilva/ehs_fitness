@@ -213,18 +213,29 @@ private fun StatsGrid(state: HistoryUiState) {
         }
         if (TrackingType.CARDIO in state.activeTypes) {
             val days = state.stats.cardioDays
+            val baseHint = if (days > 0) {
+                "$days ${if (days == 1) "dia" else "dias"} · média " +
+                    "${TrackingHistory.formatMinutes(state.stats.cardioAverage)}/dia"
+            } else {
+                "sem registros no mês"
+            }
+            val composition = if (state.stats.stravaCardioMinutes > 0.0) {
+                buildList {
+                    if (state.stats.manualCardioMinutes > 0.0) {
+                        add("${TrackingHistory.formatMinutes(state.stats.manualCardioMinutes)} manual")
+                    }
+                    add("${TrackingHistory.formatMinutes(state.stats.stravaCardioMinutes)} Strava")
+                }.joinToString(" + ")
+            } else {
+                null
+            }
             add(
                 StatTileData(
                     "cardio no mês",
                     TrackingHistory.formatMinutes(state.stats.cardioMinutes),
                     Icons.Filled.Favorite,
                     tintFor(TrackingType.CARDIO),
-                    hint = if (days > 0) {
-                        "$days ${if (days == 1) "dia" else "dias"} · média " +
-                            "${TrackingHistory.formatMinutes(state.stats.cardioAverage)}/dia"
-                    } else {
-                        "sem registros no mês"
-                    },
+                    hint = listOfNotNull(baseHint, composition).joinToString(" · "),
                 ),
             )
         }

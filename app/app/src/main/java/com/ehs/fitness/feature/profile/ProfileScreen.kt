@@ -30,8 +30,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,11 +42,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ehs.fitness.core.links.openExternal
 import com.ehs.fitness.core.links.privacyPolicyUrl
 import com.ehs.fitness.core.settings.AppTheme
 import com.ehs.fitness.core.settings.LocalAppSettings
+import com.ehs.fitness.core.ui.components.ConfirmDialog
 import com.ehs.fitness.core.ui.components.ContentCard
 import com.ehs.fitness.core.ui.components.ErrorBanner
 import com.ehs.fitness.core.ui.components.FieldLabel
@@ -54,14 +59,18 @@ import com.ehs.fitness.core.ui.components.PrimaryButton
 import com.ehs.fitness.core.ui.components.ScreenDivider
 import com.ehs.fitness.core.ui.components.Tag
 import com.ehs.fitness.core.ui.theme.FitnessTheme
+import com.ehs.fitness.domain.strava.StravaFormat
 import com.ehs.fitness.ui.LocalContainer
 import com.ehs.fitness.ui.appViewModel
 
 @Composable
 fun ProfileScreen(onLogout: () -> Unit) {
     val container = LocalContainer.current
-    val vm: ProfileViewModel = appViewModel { ProfileViewModel(it.authRepository) }
+    val vm: ProfileViewModel = appViewModel {
+        ProfileViewModel(it.authRepository, it.stravaRepository)
+    }
     val state by vm.state.collectAsStateWithLifecycle()
+    val strava by vm.strava.collectAsStateWithLifecycle()
     val session by vm.session.collectAsStateWithLifecycle()
     val settings = LocalAppSettings.current
     val theme by settings.theme.collectAsStateWithLifecycle()
@@ -70,6 +79,13 @@ fun ProfileScreen(onLogout: () -> Unit) {
     val user = session?.user
     var name by rememberSaveable(user?.name) { mutableStateOf(user?.name.orEmpty()) }
     val dark = theme == AppTheme.DARK
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshStrava() }
+    LaunchedEffect(strava.authorizeUrl) {
+        val url = strava.authorizeUrl ?: return@LaunchedEffect
+        openExternal(context, url)
+        vm.onAuthorizeUrlOpened()
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -200,19 +216,12 @@ fun ProfileScreen(onLogout: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 Text("Integrações", style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = {},
-                    enabled = false,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
-                ) {
-                    Text("Conectar com Strava", style = MaterialTheme.typography.labelMedium)
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "Em breve: importe suas atividades do Strava para registrar o cardio automaticamente.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                StravaSection(
+                    state = strava,
+                    onConnect = vm::connectStrava,
+                    onSync = vm::syncStrava,
+                    onDisconnect = vm::disconnectStrava,
+                    onRetry = vm::refreshStrava,
                 )
 
                 Spacer(Modifier.height(12.dp))
@@ -257,5 +266,193 @@ fun ProfileScreen(onLogout: () -> Unit) {
                     .padding(top = 4.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun StravaSection(
+    state: StravaUiState,
+    onConnect: () -> Unit,
+    onSync: () -> Unit,
+    onDisconnect: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    var confirmDisconnect by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Strava", style = MaterialTheme.typography.bodyMedium)
+        Tag(
+            text = when {
+                state.loading -> "Carregando"
+                !state.statusAvailable -> "Indisponível"
+                state.connected -> "Conectado"
+                state.configured -> "Não conectado"
+                else -> "Indisponível"
+            },
+            color = if (state.connected) FitnessTheme.colors.success else MaterialTheme.colorScheme.onSurfaceVariant,
+            background = if (state.connected) {
+                FitnessTheme.colors.successSoft
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
+            },
+        )
+    }
+    Spacer(Modifier.height(10.dp))
+    when {
+        state.loading -> {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                Text(
+                    "Carregando status do Strava...",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        !state.statusAvailable -> {
+            ErrorBanner(
+                message = state.error ?: "Não foi possível carregar o status do Strava.",
+                onRetry = onRetry,
+            )
+        }
+        else -> {
+            if (state.connected) {
+                Text(state.athleteLabel, style = MaterialTheme.typography.bodyMedium)
+                StravaFormat.dateTime(state.connectedAt)?.let { connectedAt ->
+                    Text(
+                        "Conectado desde $connectedAt",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    StravaFormat.dateTime(state.lastSyncedAt)?.let { "Última sincronização em $it" }
+                        ?: "Ainda não sincronizado",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = onSync,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                ) {
+                    if (state.syncing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(15.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(
+                        if (state.syncing) "Sincronizando..." else "Sincronizar agora",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { confirmDisconnect = true },
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, FitnessTheme.colors.danger.copy(alpha = 0.4f)),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                        contentColor = FitnessTheme.colors.danger,
+                        disabledContentColor = FitnessTheme.colors.danger.copy(alpha = 0.5f),
+                    ),
+                ) {
+                    if (state.disconnecting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(15.dp),
+                            strokeWidth = 2.dp,
+                            color = FitnessTheme.colors.danger,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(
+                        if (state.disconnecting) "Desconectando..." else "Desconectar",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            } else if (state.configured) {
+                OutlinedButton(
+                    onClick = onConnect,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                ) {
+                    if (state.connecting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(15.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(
+                        if (state.connecting) "Abrindo Strava..." else "Conectar com Strava",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Você será direcionado ao Strava para autorizar a importação do cardio. Ao voltar, sincronize suas atividades.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                OutlinedButton(
+                    onClick = {},
+                    enabled = false,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                ) {
+                    Text("Conectar com Strava", style = MaterialTheme.typography.labelMedium)
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "A integração com o Strava não está disponível neste ambiente.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            state.feedback?.let { message ->
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FitnessTheme.colors.success,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(FitnessTheme.colors.successSoft, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            }
+            state.error?.let { message ->
+                Spacer(Modifier.height(10.dp))
+                ErrorBanner(message = message)
+            }
+        }
+    }
+    if (confirmDisconnect) {
+        ConfirmDialog(
+            title = "Desconectar do Strava",
+            message = "As atividades importadas do Strava serão removidas do acompanhamento. O cardio manual será preservado.",
+            confirmLabel = "Desconectar",
+            onConfirm = {
+                confirmDisconnect = false
+                onDisconnect()
+            },
+            onDismiss = { confirmDisconnect = false },
+            destructive = true,
+        )
     }
 }

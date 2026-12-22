@@ -16,7 +16,16 @@ class TrackingHistoryTest {
         creatine: Boolean = false,
         trained: Boolean = false,
         cardio: Double = 0.0,
-    ) = TrackingDay(LocalDate.parse(date), creatine = creatine, trained = trained, cardio = cardio)
+        manualCardio: Double? = null,
+        stravaCardio: Double? = null,
+    ) = TrackingDay(
+        LocalDate.parse(date),
+        creatine = creatine,
+        trained = trained,
+        cardio = cardio,
+        manualCardio = manualCardio,
+        stravaCardio = stravaCardio,
+    )
 
     @Test
     fun `tipos ativos seguem a configuracao`() {
@@ -61,6 +70,8 @@ class TrackingHistoryTest {
                 workoutDays = 2,
                 cardioDays = 2,
                 cardioMinutes = 65.5,
+                manualCardioMinutes = 65.5,
+                stravaCardioMinutes = 0.0,
             ),
             TrackingHistory.stats(days, config, YearMonth.of(2026, 11)),
         )
@@ -68,6 +79,41 @@ class TrackingHistoryTest {
             TrackingStats(),
             TrackingHistory.stats(days, TrackingConfig(showCreatine = false, showWorkout = false, dailyCardio = 0.0), YearMonth.of(2026, 11)),
         )
+    }
+
+    @Test
+    fun `separa cardio manual do cardio do Strava`() {
+        assertEquals(
+            30.0 to 0.0,
+            TrackingHistory.cardioSources(day("2026-11-02", cardio = 30.0)),
+        )
+        assertEquals(
+            10.0 to 45.0,
+            TrackingHistory.cardioSources(
+                day("2026-11-02", cardio = 55.0, manualCardio = 10.0, stravaCardio = 45.0),
+            ),
+        )
+        assertEquals(
+            0.0 to 20.0,
+            TrackingHistory.cardioSources(
+                day("2026-11-02", cardio = 20.0, manualCardio = 0.0, stravaCardio = 20.0),
+            ),
+        )
+        assertEquals(
+            0.0 to 30.0,
+            TrackingHistory.cardioSources(day("2026-11-02", cardio = 15.0, stravaCardio = 30.0)),
+        )
+
+        val days = listOf(
+            day("2026-11-02", cardio = 60.0, manualCardio = 15.0, stravaCardio = 45.0),
+            day("2026-11-03", cardio = 20.0, manualCardio = 0.0, stravaCardio = 20.0),
+            day("2026-11-04", cardio = 10.0, manualCardio = 10.0, stravaCardio = 0.0),
+        )
+        val stats = TrackingHistory.stats(days, config, YearMonth.of(2026, 11))
+        assertEquals(90.0, stats.cardioMinutes, 0.0)
+        assertEquals(25.0, stats.manualCardioMinutes, 0.0)
+        assertEquals(65.0, stats.stravaCardioMinutes, 0.0)
+        assertEquals(3, stats.cardioDays)
     }
 
     @Test

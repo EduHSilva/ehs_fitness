@@ -603,8 +603,20 @@ private fun DailyTrackingCard(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text("Cardio do dia", style = MaterialTheme.typography.titleSmall)
+                    val summary = buildString {
+                        append("${trackingMinutes(today.cardio)} de ${trackingMinutes(config.dailyCardio)} min")
+                        if (today.stravaMinutes > 0.0) {
+                            val parts = buildList {
+                                if (today.manualMinutes > 0.0) {
+                                    add("${trackingMinutes(today.manualMinutes)} manual")
+                                }
+                                add("${trackingMinutes(today.stravaMinutes)} Strava")
+                            }
+                            append(" · ${parts.joinToString(" + ")}")
+                        }
+                    }
                     Text(
-                        "${trackingMinutes(today.cardio)} de ${trackingMinutes(config.dailyCardio)} min",
+                        summary,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -619,7 +631,9 @@ private fun DailyTrackingCard(
             Spacer(Modifier.height(8.dp))
             ProgressBar(fraction = (today.cardio / config.dailyCardio).toFloat())
             Spacer(Modifier.height(10.dp))
-            var cardioInput by rememberSaveable(today.cardio) { mutableStateOf(editableMinutes(today.cardio)) }
+            var cardioInput by rememberSaveable(today.manualMinutes) {
+                mutableStateOf(editableMinutes(today.manualMinutes))
+            }
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -630,7 +644,7 @@ private fun DailyTrackingCard(
                     onValueChange = { value ->
                         if (value.isEmpty() || value.all(Char::isDigit)) cardioInput = value.take(4)
                     },
-                    label = { Text("Minutos") },
+                    label = { Text("Minutos manuais") },
                     singleLine = true,
                     enabled = !saving,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -647,7 +661,7 @@ private fun DailyTrackingCard(
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                "Registre manualmente ou conclua um treino com cardio.",
+                "Registre manualmente, conclua um treino com cardio ou sincronize o Strava no perfil.",
                 style = MaterialTheme.typography.labelSmall,
                 color = FitnessTheme.colors.subtle,
             )

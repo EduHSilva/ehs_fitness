@@ -94,7 +94,15 @@ class HomeViewModel(
     }
 
     fun setCardio(minutes: Double) {
-        register(_state.value.trackingToday.copy(cardio = minutes.coerceAtLeast(0.0)))
+        val current = _state.value.trackingToday
+        val manual = minutes.coerceAtLeast(0.0)
+        register(
+            current.copy(
+                cardio = manual + current.stravaMinutes,
+                manualCardio = manual,
+                stravaCardio = current.stravaMinutes,
+            ),
+        )
     }
 
     private fun register(next: DailyTracking) {

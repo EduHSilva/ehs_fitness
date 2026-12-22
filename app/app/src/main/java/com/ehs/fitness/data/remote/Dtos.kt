@@ -193,7 +193,10 @@ data class HistoryDto(
     val id: Int? = null,
     val eventDate: String? = null,
     val creatine: Boolean = false,
+    /** Total de cardio do dia (manual + Strava). */
     val cardio: Double = 0.0,
+    val manualCardio: Double? = null,
+    val stravaCardio: Double? = null,
     val trained: Boolean = false,
 )
 
@@ -202,6 +205,41 @@ data class UpdateHistoryRequest(
     val creatine: Boolean? = null,
     val cardio: Double? = null,
     val trained: Boolean? = null,
+)
+
+// ---------------------------------------------------------------------------
+// Strava (serviço fitness)
+// ---------------------------------------------------------------------------
+
+@Serializable
+data class StravaStatusDto(
+    val configured: Boolean = false,
+    val connected: Boolean = false,
+    val athleteId: Long? = null,
+    val athleteName: String? = null,
+    val scope: String? = null,
+    val connectedAt: String? = null,
+    val lastSyncedAt: String? = null,
+)
+
+@Serializable
+data class StravaConnectDto(
+    val authorizeUrl: String? = null,
+    val expiresAt: String? = null,
+)
+
+@Serializable
+data class StravaSyncDto(
+    val imported: Int = 0,
+    val updated: Int = 0,
+    val totalSynced: Int = 0,
+    val datesAffected: List<String> = emptyList(),
+    val totalStravaCardio: Double = 0.0,
+)
+
+@Serializable
+data class StravaDisconnectDto(
+    val disconnected: Boolean = false,
 )
 
 // ---------------------------------------------------------------------------

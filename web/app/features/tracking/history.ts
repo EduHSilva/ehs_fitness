@@ -21,6 +21,8 @@ export type TrackingStats = {
   workoutDays: number
   cardioDays: number
   cardioMinutes: number
+  manualCardioMinutes: number
+  stravaCardioMinutes: number
   /** Média de minutos por dia com cardio (0 quando não houve cardio). */
   cardioAverage: number
 }
@@ -134,6 +136,22 @@ export function historyList(payload: TrackingDay[] | TrackingDay | null | undefi
   return list.filter(day => typeof day?.eventDate === 'string' && day.eventDate.length > 0)
 }
 
+/** Separa o cardio do dia em manual e Strava, com fallback para respostas antigas. */
+export function cardioSources(day: TrackingDay): { manual: number, strava: number } {
+  const strava = Math.max(0, day.stravaCardio ?? 0)
+  const manual = Math.max(0, day.manualCardio ?? Math.max(0, day.cardio - strava))
+  return { manual, strava }
+}
+
+/** Ex.: "10 min manual + 45 min Strava"; vazio quando não há cardio. */
+export function cardioBreakdownLabel(day: TrackingDay): string {
+  const { manual, strava } = cardioSources(day)
+  const parts: string[] = []
+  if (manual > 0) parts.push(`${formatMinutes(manual)} manual`)
+  if (strava > 0) parts.push(`${formatMinutes(strava)} Strava`)
+  return parts.join(' + ')
+}
+
 export function monthStats(days: TrackingDay[], config: TrackingConfig | null): TrackingStats {
   const active = new Set(activeTypes(config))
   const stats: TrackingStats = {
@@ -142,6 +160,8 @@ export function monthStats(days: TrackingDay[], config: TrackingConfig | null): 
     workoutDays: 0,
     cardioDays: 0,
     cardioMinutes: 0,
+    manualCardioMinutes: 0,
+    stravaCardioMinutes: 0,
     cardioAverage: 0
   }
   for (const day of days) {
@@ -153,6 +173,9 @@ export function monthStats(days: TrackingDay[], config: TrackingConfig | null): 
     if (cardio) {
       stats.cardioDays++
       stats.cardioMinutes += day.cardio
+      const { manual, strava } = cardioSources(day)
+      stats.manualCardioMinutes += manual
+      stats.stravaCardioMinutes += strava
     }
     if (creatine || workout || cardio) stats.registeredDays++
   }

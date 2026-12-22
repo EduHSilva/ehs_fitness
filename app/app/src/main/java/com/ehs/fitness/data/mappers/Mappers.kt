@@ -11,6 +11,9 @@ import com.ehs.fitness.data.model.PlanPhaseType
 import com.ehs.fitness.data.model.PlanStatus
 import com.ehs.fitness.data.model.PlanWorkout
 import com.ehs.fitness.data.model.Professional
+import com.ehs.fitness.data.model.StravaConnect
+import com.ehs.fitness.data.model.StravaStatus
+import com.ehs.fitness.data.model.StravaSyncResult
 import com.ehs.fitness.data.model.TrackingConfig
 import com.ehs.fitness.data.model.TrackingDay
 import com.ehs.fitness.data.model.TrainingPlan
@@ -29,6 +32,9 @@ import com.ehs.fitness.data.remote.PlanWorkoutDto
 import com.ehs.fitness.data.remote.ProfessionalDto
 import com.ehs.fitness.data.remote.SavePlanPhaseRequest
 import com.ehs.fitness.data.remote.SavePlanRequest
+import com.ehs.fitness.data.remote.StravaConnectDto
+import com.ehs.fitness.data.remote.StravaStatusDto
+import com.ehs.fitness.data.remote.StravaSyncDto
 import com.ehs.fitness.data.remote.UserConfigDto
 import com.ehs.fitness.data.remote.WorkoutDto
 import com.ehs.fitness.data.remote.WorkoutWeekDayDto
@@ -179,22 +185,57 @@ object Mappers {
         )
     }
 
-    fun dailyTracking(dto: HistoryDto) = DailyTracking(
-        creatine = dto.creatine,
-        trained = dto.trained,
-        cardio = dto.cardio.coerceAtLeast(0.0),
-    )
+    fun dailyTracking(dto: HistoryDto): DailyTracking {
+        val total = dto.cardio.coerceAtLeast(0.0)
+        val strava = (dto.stravaCardio ?: 0.0).coerceAtLeast(0.0)
+        val manual = (dto.manualCardio ?: (total - strava).coerceAtLeast(0.0)).coerceAtLeast(0.0)
+        return DailyTracking(
+            creatine = dto.creatine,
+            trained = dto.trained,
+            cardio = total,
+            manualCardio = manual,
+            stravaCardio = strava,
+        )
+    }
 
     fun trackingDay(dto: HistoryDto): TrackingDay? {
         val raw = dto.eventDate ?: return null
         val date = runCatching { LocalDate.parse(raw) }.getOrNull() ?: return null
+        val total = dto.cardio.coerceAtLeast(0.0)
+        val strava = (dto.stravaCardio ?: 0.0).coerceAtLeast(0.0)
+        val manual = (dto.manualCardio ?: (total - strava).coerceAtLeast(0.0)).coerceAtLeast(0.0)
         return TrackingDay(
             date = date,
             creatine = dto.creatine,
             trained = dto.trained,
-            cardio = dto.cardio.coerceAtLeast(0.0),
+            cardio = total,
+            manualCardio = manual,
+            stravaCardio = strava,
         )
     }
+
+    fun stravaStatus(dto: StravaStatusDto) = StravaStatus(
+        configured = dto.configured,
+        connected = dto.connected,
+        athleteId = dto.athleteId,
+        athleteName = dto.athleteName.orEmpty().trim(),
+        scope = dto.scope.orEmpty().trim(),
+        connectedAt = dto.connectedAt?.trim()?.takeIf { it.isNotEmpty() },
+        lastSyncedAt = dto.lastSyncedAt?.trim()?.takeIf { it.isNotEmpty() },
+    )
+
+    fun stravaConnect(dto: StravaConnectDto) = StravaConnect(
+        authorizeUrl = dto.authorizeUrl.orEmpty().trim(),
+        expiresAt = dto.expiresAt?.trim()?.takeIf { it.isNotEmpty() },
+    )
+
+    fun stravaSync(dto: StravaSyncDto) = StravaSyncResult(
+        imported = dto.imported.coerceAtLeast(0),
+        updated = dto.updated.coerceAtLeast(0),
+        totalSynced = dto.totalSynced.coerceAtLeast(0),
+        datesAffected = dto.datesAffected,
+        totalStravaCardio = dto.totalStravaCardio.coerceAtLeast(0.0),
+    )
 
     fun planWorkout(dto: PlanWorkoutDto): PlanWorkout? {
         val id = dto.id ?: return null
