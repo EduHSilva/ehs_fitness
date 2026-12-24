@@ -2,6 +2,13 @@
 import { useStudents } from '~/features/students/useStudents'
 import { domainLabel, domainShortLabel } from '~/features/students/types'
 import type { StudentCard, StudentDomain } from '~/features/students/types'
+import {
+  activeStudentsCount,
+  activeStudentsUsageLabel,
+  fitnessLimits,
+  limitReached
+} from '~/features/plan/plan'
+import { usePlan } from '~/features/plan/usePlan'
 
 const {
   students,
@@ -24,6 +31,11 @@ const {
   endLink,
   manage
 } = useStudents()
+const { me, isPaid, load: loadPlan } = usePlan()
+
+const activeStudentsTotal = computed(() => activeStudentsCount(students.value))
+const activeStudentsUsage = computed(() => activeStudentsUsageLabel(me.value, activeStudentsTotal.value))
+const activeStudentsLimitReached = computed(() => limitReached(fitnessLimits(me.value).activeStudents, activeStudentsTotal.value))
 
 const email = ref('')
 const goal = ref('')
@@ -38,7 +50,9 @@ const endOpen = computed({
   set: (open: boolean) => { if (!open) pendingEnd.value = null }
 })
 
-onMounted(load)
+onMounted(async () => {
+  await Promise.all([load(), loadPlan(true)])
+})
 
 async function submitInvite() {
   formError.value = ''
@@ -168,6 +182,26 @@ useSeoMeta({ title: 'Alunos' })
           <p class="skills-hint">
             O aluno recebe um link por e-mail e só vê o acompanhamento depois de aceitar. Você define a área:
             o personal cuida de treinos e agenda; o nutricionista cuida da dieta.
+          </p>
+          <div class="student-plan-usage">
+            <span><UIcon name="i-lucide-users" /> {{ activeStudentsUsage }}</span>
+            <NuxtLink
+              v-if="!isPaid"
+              to="/plan"
+            >
+              <UIcon name="i-lucide-sparkles" /> {{ activeStudentsLimitReached ? 'Assinar para liberar mais alunos' : 'Ver plano' }}
+            </NuxtLink>
+            <small v-if="isPaid">Plano profissional ativo: alunos ilimitados.</small>
+          </div>
+          <p
+            v-if="activeStudentsLimitReached && !isPaid"
+            class="notice-banner"
+          >
+            <UIcon name="i-lucide-lock" />
+            <span>
+              Você atingiu o limite de alunos ativos do plano gratuito. Novos convites e aceites só serão liberados com o plano profissional.
+              <NuxtLink to="/plan">Assinar plano</NuxtLink>
+            </span>
           </p>
           <form
             class="student-form"
@@ -363,3 +397,43 @@ useSeoMeta({ title: 'Alunos' })
     </main>
   </div>
 </template>
+
+<style scoped>
+.student-plan-usage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 14px;
+  color: var(--color-muted);
+  font-size: 12.5px;
+}
+
+.student-plan-usage span,
+.student-plan-usage a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.student-plan-usage span {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.student-plan-usage a {
+  color: var(--color-primary-strong);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.student-plan-usage svg {
+  width: 14px;
+}
+
+.notice-banner a {
+  color: var(--color-primary-strong);
+  font-weight: 600;
+  text-decoration: underline;
+}
+</style>

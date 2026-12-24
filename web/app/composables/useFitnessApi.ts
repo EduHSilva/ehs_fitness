@@ -1,3 +1,6 @@
+import { extractPlanLimit } from '~/features/plan/plan'
+import type { PlanLimitDetails } from '~/features/plan/types'
+
 export function useFitnessApi() {
   async function request<T>(path: string, options: Parameters<typeof $fetch>[1] = {}): Promise<T> {
     const token = readSessionToken()
@@ -21,6 +24,13 @@ export function useFitnessApi() {
       if (status === 401) {
         clearSession()
         await navigateTo('/login')
+      }
+      // 402 `PLAN_LIMIT_EXCEEDED` (corpo cru, sem envelope): abre o modal global com CTA
+      // para `/plan`, mas relança o erro para a tela não achar que a ação deu certo.
+      const details = extractPlanLimit(error)
+      if (details) {
+        const planLimit = useState<PlanLimitDetails | null>('plan-limit-modal', () => null)
+        planLimit.value = details
       }
       throw error
     }

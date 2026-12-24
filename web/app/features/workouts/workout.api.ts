@@ -83,7 +83,7 @@ function optionalNumber(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
-function exercisesPayload(exercises: WorkoutExercise[]) {
+export function exercisesPayload(exercises: WorkoutExercise[]) {
   return exercises.map((exercise) => {
     const { id, series, repetitions, load, rest_seconds, duration_seconds, notes, body_part } = exercise
     const cardio = body_part?.trim().toLocaleLowerCase('pt-BR') === 'cardio'

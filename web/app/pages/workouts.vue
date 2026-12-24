@@ -4,7 +4,10 @@ import { useStudentContext } from '~/features/students/useStudentContext'
 import { TECHNIQUE_OPTIONS } from '~/features/workouts/techniques'
 import { useWorkouts } from '~/features/workouts/useWorkouts'
 import { dayLabel } from '~/features/workouts/week'
+import { hasRole, useSession } from '~/composables/useSession'
+import { useSaveWorkoutTemplate } from '~/features/library/useSaveWorkoutTemplate'
 
+const { user } = useSession()
 const { studentId, studentName, canManageWorkouts, managerName, loadContext } = useStudentContext()
 const {
   workouts,
@@ -61,6 +64,24 @@ const deleteDescription = computed(() => pendingDelete.value
   ? `Deseja excluir "${pendingDelete.value.name}"? A agenda dos dias com esse treino fica em descanso.`
   : '')
 
+const {
+  source: templateSource,
+  name: templateName,
+  saving: savingTemplate,
+  error: templateError,
+  feedback: templateFeedback,
+  open: saveTemplateOpen,
+  start: startSaveTemplate,
+  cancel: cancelSaveTemplate,
+  confirm: confirmSaveTemplate
+} = useSaveWorkoutTemplate()
+const canSaveTemplate = computed(() => hasRole(user.value, 'HEALTH_PERSONAL') && !readOnly.value)
+const templateStudentId = computed(() => studentId.value || user.value?.id || '')
+
+async function saveAsTemplate() {
+  await confirmSaveTemplate(templateStudentId.value)
+}
+
 onMounted(async () => {
   await Promise.all([loadContext(), load()])
 })
@@ -70,6 +91,50 @@ useSeoMeta({ title: 'Treinos' })
 
 <template>
   <div class="app-shell">
+    <UModal
+      v-model:open="saveTemplateOpen"
+      title="Salvar como modelo"
+      :description="templateSource ? `Guardar uma cópia do treino ${templateSource.name} na biblioteca para reutilizar com outros alunos.` : ''"
+      :dismissible="!savingTemplate"
+    >
+      <template #body>
+        <div class="template-save-form">
+          <p
+            v-if="templateError"
+            class="form-error form-error-left"
+            role="alert"
+          >
+            {{ templateError }}
+          </p>
+          <label>Nome do modelo<input
+            v-model="templateName"
+            maxlength="80"
+            placeholder="Ex.: Treino A - hipertrofia"
+          ></label>
+          <p class="skills-hint">
+            O modelo guarda uma cópia dos exercícios atuais. Alterações futuras no treino não mudam o modelo.
+          </p>
+        </div>
+      </template>
+      <template #footer>
+        <div class="form-actions">
+          <button
+            class="secondary-button"
+            :disabled="savingTemplate"
+            @click="cancelSaveTemplate"
+          >
+            Cancelar
+          </button>
+          <button
+            class="primary-button"
+            :disabled="savingTemplate"
+            @click="saveAsTemplate"
+          >
+            {{ savingTemplate ? 'Salvando...' : 'Salvar modelo' }}
+          </button>
+        </div>
+      </template>
+    </UModal>
     <UModal
       v-model:open="deleteOpen"
       title="Excluir treino"
@@ -156,6 +221,14 @@ useSeoMeta({ title: 'Treinos' })
           </p><h2>Seus treinos cadastrados</h2><p>Revise os exercicios e acompanhe sua rotina.</p>
         </div><UIcon name="i-lucide-dumbbell" />
       </section>
+      <p
+        v-if="templateFeedback"
+        class="notice-banner"
+        role="status"
+      >
+        <UIcon name="i-lucide-circle-check" /> {{ templateFeedback }}
+        <NuxtLink to="/library">Ver biblioteca</NuxtLink>
+      </p>
       <p
         v-if="actionError"
         class="form-error form-error-left"
@@ -520,6 +593,14 @@ useSeoMeta({ title: 'Treinos' })
               class="workout-card-actions"
             >
               <button
+                v-if="canSaveTemplate"
+                aria-label="Salvar como modelo"
+                title="Salvar como modelo"
+                @click="startSaveTemplate(workout)"
+              >
+                <UIcon name="i-lucide-bookmark-plus" />
+              </button>
+              <button
                 aria-label="Editar treino"
                 @click="openForm(workout)"
               >
@@ -552,3 +633,30 @@ useSeoMeta({ title: 'Treinos' })
     </main>
   </div>
 </template>
+
+<style scoped>
+.template-save-form {
+  display: grid;
+  gap: 12px;
+}
+
+.template-save-form label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.template-save-form input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  font: inherit;
+}
+
+.notice-banner a {
+  color: var(--color-primary-strong);
+  font-weight: 600;
+  text-decoration: underline;
+}
+</style>

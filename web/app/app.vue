@@ -28,5 +28,6 @@ useSeoMeta({
 <template>
   <UApp>
     <NuxtPage />
+    <PlanLimitModal />
   </UApp>
 </template>

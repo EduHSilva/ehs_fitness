@@ -61,6 +61,6 @@ export function deleteMeal(request: ApiRequest, id: number, studentId?: string) 
   return request(`/fitness/diet/meal${planQuery(id, studentId)}`, { method: 'DELETE' })
 }
 
-function foodsPayload(foods: MealFood[]) {
+export function foodsPayload(foods: MealFood[]) {
   return foods.map(({ food_id, quantity, observation }) => ({ food_id, quantity, observation }))
 }
