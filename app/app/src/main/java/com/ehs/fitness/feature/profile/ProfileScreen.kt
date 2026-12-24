@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ehs.fitness.core.links.fitnessPlanUrl
 import com.ehs.fitness.core.links.openExternal
 import com.ehs.fitness.core.links.privacyPolicyUrl
 import com.ehs.fitness.core.settings.AppTheme
@@ -63,6 +64,8 @@ import com.ehs.fitness.core.ui.components.Tag
 import com.ehs.fitness.core.ui.theme.FitnessTheme
 import com.ehs.fitness.domain.strava.StravaFormat
 import com.ehs.fitness.feature.auth.GoogleSignIn
+import com.ehs.fitness.feature.subscription.SubscriptionCard
+import com.ehs.fitness.feature.subscription.SubscriptionViewModel
 import com.ehs.fitness.ui.LocalContainer
 import com.ehs.fitness.ui.appViewModel
 import kotlinx.coroutines.CancellationException
@@ -74,7 +77,11 @@ fun ProfileScreen(onLogout: () -> Unit) {
     val vm: ProfileViewModel = appViewModel {
         ProfileViewModel(it.authRepository, it.stravaRepository)
     }
+    val subscriptionVm: SubscriptionViewModel = appViewModel {
+        SubscriptionViewModel(it.subscriptionRepository)
+    }
     val state by vm.state.collectAsStateWithLifecycle()
+    val subscription by subscriptionVm.state.collectAsStateWithLifecycle()
     val google by vm.google.collectAsStateWithLifecycle()
     val strava by vm.strava.collectAsStateWithLifecycle()
     val session by vm.session.collectAsStateWithLifecycle()
@@ -90,7 +97,10 @@ fun ProfileScreen(onLogout: () -> Unit) {
     var name by rememberSaveable(user?.name) { mutableStateOf(user?.name.orEmpty()) }
     val dark = theme == AppTheme.DARK
 
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshStrava() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        vm.refreshStrava()
+        subscriptionVm.refresh()
+    }
     LaunchedEffect(strava.authorizeUrl) {
         val url = strava.authorizeUrl ?: return@LaunchedEffect
         openExternal(context, url)
@@ -324,6 +334,14 @@ fun ProfileScreen(onLogout: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+
+        item {
+            SubscriptionCard(
+                state = subscription,
+                onRetry = subscriptionVm::refresh,
+                onOpenPlan = { openExternal(context, fitnessPlanUrl) },
+            )
         }
 
         item {

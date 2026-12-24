@@ -13,6 +13,7 @@ import com.ehs.fitness.data.remote.PlanApi
 import com.ehs.fitness.data.remote.ProfessionalApi
 import com.ehs.fitness.data.remote.StudentApi
 import com.ehs.fitness.data.remote.StravaApi
+import com.ehs.fitness.data.remote.SubscriptionApi
 import com.ehs.fitness.data.remote.TrackingApi
 import com.ehs.fitness.data.remote.WorkoutApi
 import com.ehs.fitness.data.repository.AuthRepository
@@ -22,6 +23,7 @@ import com.ehs.fitness.data.repository.LoadOverrideRepository
 import com.ehs.fitness.data.repository.PlanRepository
 import com.ehs.fitness.data.repository.ProfessionalRepository
 import com.ehs.fitness.data.repository.StravaRepository
+import com.ehs.fitness.data.repository.SubscriptionRepository
 import com.ehs.fitness.data.repository.StudentRepository
 import com.ehs.fitness.data.repository.TrackingRepository
 import com.ehs.fitness.data.repository.TrainingSessionRepository
@@ -52,6 +54,7 @@ class AppContainer(context: Context) {
     val professionalRepository = ProfessionalRepository(retrofit.create(ProfessionalApi::class.java))
     val trackingRepository = TrackingRepository(retrofit.create(TrackingApi::class.java))
     val stravaRepository = StravaRepository(retrofit.create(StravaApi::class.java))
+    val subscriptionRepository = SubscriptionRepository(retrofit.create(SubscriptionApi::class.java))
     val trainingRepository = TrainingSessionRepository(prefs, json)
     val loadOverrides = LoadOverrideRepository(prefs, sessionManager, json)
     val loadChangeQueue = LoadChangeQueueRepository(prefs, sessionManager, json)

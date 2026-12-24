@@ -39,6 +39,7 @@ import com.ehs.fitness.feature.plans.PlanFormScreen
 import com.ehs.fitness.feature.plans.PlansScreen
 import com.ehs.fitness.feature.professionals.ProfessionalsScreen
 import com.ehs.fitness.feature.profile.ProfileScreen
+import com.ehs.fitness.feature.subscription.PlanLimitDialog
 import com.ehs.fitness.feature.shopping.ShoppingListScreen
 import com.ehs.fitness.feature.workouts.TrainingScreen
 import com.ehs.fitness.feature.workouts.WorkoutFormScreen
@@ -258,4 +259,5 @@ private fun MainScaffold(user: AuthUser, onLogout: () -> Unit) {
             }
         }
     }
+    PlanLimitDialog()
 }

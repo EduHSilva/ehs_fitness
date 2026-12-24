@@ -198,3 +198,31 @@ data class TrainingPlan(
     val currentWeek: Int = 0,
     val phases: List<PlanPhase> = emptyList(),
 )
+
+// ---------------------------------------------------------------------------
+// Assinatura do Fitness (serviço payments)
+// ---------------------------------------------------------------------------
+
+data class SubscriptionSummary(
+    val planCode: String = "",
+    val planName: String = "",
+    val cycle: String = "",
+    val status: String = "",
+    val currentPeriodStart: String? = null,
+    val currentPeriodEnd: String? = null,
+    val graceUntil: String? = null,
+    val cancelAtPeriodEnd: Boolean = false,
+    val trialEnd: String? = null,
+)
+
+/** Status consolidado da assinatura do usuário e do entitlement do app Fitness. */
+data class SubscriptionOverview(
+    val admin: Boolean = false,
+    val subscription: SubscriptionSummary? = null,
+    val appPlan: String = "FREE",
+    val unlimitedStudents: Boolean = false,
+    val unlimitedLibrary: Boolean = false,
+    val activeStudentsLimit: Int? = null,
+    val workoutTemplatesLimit: Int? = null,
+    val mealTemplatesLimit: Int? = null,
+)

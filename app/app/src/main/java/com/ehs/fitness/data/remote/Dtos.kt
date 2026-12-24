@@ -370,3 +370,35 @@ data class SavePlanPhaseRequest(
     val notes: String,
     @SerialName("workout_ids") val workoutIds: List<Int>,
 )
+
+// ---------------------------------------------------------------------------
+// Assinatura do Fitness (serviço payments)
+// ---------------------------------------------------------------------------
+
+@Serializable
+data class AppEntitlementDto(
+    val plan: String? = null,
+    val features: Map<String, Boolean> = emptyMap(),
+    val limits: Map<String, Int?> = emptyMap(),
+)
+
+@Serializable
+data class SubscriptionSummaryDto(
+    val planCode: String? = null,
+    val planName: String? = null,
+    val cycle: String? = null,
+    val status: String? = null,
+    val currentPeriodStart: String? = null,
+    val currentPeriodEnd: String? = null,
+    val graceUntil: String? = null,
+    val cancelAtPeriodEnd: Boolean = false,
+    val trialEnd: String? = null,
+)
+
+@Serializable
+data class SubscriptionMeDto(
+    val userId: String? = null,
+    val admin: Boolean = false,
+    val subscription: SubscriptionSummaryDto? = null,
+    val apps: Map<String, AppEntitlementDto> = emptyMap(),
+)

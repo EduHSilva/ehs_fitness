@@ -13,6 +13,8 @@ import com.ehs.fitness.data.model.PlanWorkout
 import com.ehs.fitness.data.model.Professional
 import com.ehs.fitness.data.model.StravaConnect
 import com.ehs.fitness.data.model.StravaStatus
+import com.ehs.fitness.data.model.SubscriptionOverview
+import com.ehs.fitness.data.model.SubscriptionSummary
 import com.ehs.fitness.data.model.StravaSyncResult
 import com.ehs.fitness.data.model.TrackingConfig
 import com.ehs.fitness.data.model.TrackingDay
@@ -35,6 +37,8 @@ import com.ehs.fitness.data.remote.SavePlanRequest
 import com.ehs.fitness.data.remote.StravaConnectDto
 import com.ehs.fitness.data.remote.StravaStatusDto
 import com.ehs.fitness.data.remote.StravaSyncDto
+import com.ehs.fitness.data.remote.SubscriptionMeDto
+import com.ehs.fitness.data.remote.SubscriptionSummaryDto
 import com.ehs.fitness.data.remote.UserConfigDto
 import com.ehs.fitness.data.remote.WorkoutDto
 import com.ehs.fitness.data.remote.WorkoutWeekDayDto
@@ -286,6 +290,34 @@ object Mappers {
             )
         },
     )
+
+    fun subscriptionSummary(dto: SubscriptionSummaryDto) = SubscriptionSummary(
+        planCode = dto.planCode.orEmpty().trim().uppercase(),
+        planName = dto.planName.orEmpty().trim(),
+        cycle = dto.cycle.orEmpty().trim().uppercase(),
+        status = dto.status.orEmpty().trim().uppercase(),
+        currentPeriodStart = dto.currentPeriodStart?.trim()?.takeIf { it.isNotEmpty() },
+        currentPeriodEnd = dto.currentPeriodEnd?.trim()?.takeIf { it.isNotEmpty() },
+        graceUntil = dto.graceUntil?.trim()?.takeIf { it.isNotEmpty() },
+        cancelAtPeriodEnd = dto.cancelAtPeriodEnd,
+        trialEnd = dto.trialEnd?.trim()?.takeIf { it.isNotEmpty() },
+    )
+
+    fun subscriptionOverview(dto: SubscriptionMeDto): SubscriptionOverview {
+        val fitness = dto.apps["FITNESS"]
+        val features = fitness?.features.orEmpty()
+        val limits = fitness?.limits.orEmpty()
+        return SubscriptionOverview(
+            admin = dto.admin,
+            subscription = dto.subscription?.let(::subscriptionSummary),
+            appPlan = fitness?.plan.orEmpty().trim().uppercase().ifEmpty { "FREE" },
+            unlimitedStudents = features["unlimitedStudents"] == true,
+            unlimitedLibrary = features["unlimitedLibrary"] == true,
+            activeStudentsLimit = limits["activeStudents"],
+            workoutTemplatesLimit = limits["workoutTemplates"],
+            mealTemplatesLimit = limits["mealTemplates"],
+        )
+    }
 
     private fun phaseType(value: String?): PlanPhaseType {
         val raw = value?.trim()?.uppercase()?.takeIf { it.isNotEmpty() } ?: return PlanPhaseType.ADAPTATION

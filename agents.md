@@ -32,8 +32,10 @@ por ambiente para consumir a API externa. O app Flutter legado foi removido.
 - Projeto Gradle em `app/`; módulo da aplicação em `app/app/`.
 - Código-fonte: `app/app/src/main/java/com/ehs/fitness/`.
 - Configuração local: `app/local.properties` (não versionado), com
-  `fitness.apiBaseUrl` e `fitness.googleWebClientId`; as mesmas chaves existem como
-  variáveis `FITNESS_API_BASE_URL` e `FITNESS_GOOGLE_WEB_CLIENT_ID`.
+  `fitness.apiBaseUrl`, `fitness.googleWebClientId` e `fitness.siteBaseUrl`; as mesmas
+  chaves existem como variáveis `FITNESS_API_BASE_URL`, `FITNESS_GOOGLE_WEB_CLIENT_ID` e
+  `FITNESS_SITE_BASE_URL` (vazio = host de `apiBaseUrl`, usado também em
+  `/app/fitness/plan`).
 - Recursos: `app/app/src/main/res/` (tema claro/escuro, ícones, strings).
 
 Organização do código:
@@ -53,8 +55,8 @@ data/
   mappers/        # DTO -> modelo de domínio
   model/          # modelos usados pelas telas
   repository/     # casos de uso de acesso à API
-domain/           # regras puras (auth, workouts, diet, tracking) + testes JVM
-feature/          # auth, home, workouts, diet, history, professionals, profile
+domain/           # regras puras (auth, workouts, diet, tracking, subscription) + testes JVM
+feature/          # auth, home, workouts, diet, history, professionals, profile, subscription
 navigation/       # Routes e FitnessApp (drawer, top bar, bottom bar, NavHost)
 di/               # AppContainer (injeção manual)
 ```
@@ -78,6 +80,12 @@ Regras para Kotlin/Compose:
   `GET /fitness/students/links` (`StudentRepository`) + as roles da sessão: com vínculo
   ativo, a lista mostra "Gerenciado por <profissional>" e os formulários abrem em modo
   somente leitura. Agenda semanal permanece sem cadastro no app.
+- Plano/assinatura: o **Perfil** mostra o status via `GET /payments/subscriptions/me`
+  (`feature/subscription/`, `SubscriptionRepository`), os limites do plano gratuito e um
+  atalho para a página de planos no site (`/app/fitness/plan`). A compra/portal não
+  acontece no app. O 402 `PLAN_LIMIT_EXCEEDED` é interceptado no `ApiClient`
+  (`PlanLimitExceededException`) e exibido pelo `PlanLimitDialog` global
+  (`PlanLimitCenter.handle`), com atalho para o site; ADMIN aparece como ilimitado.
 - A aba **Profissionais** (`feature/professionals/`) lista personal trainers e
   nutricionistas ativos (`GET /fitness/professionals`) com busca por nome e filtro por
   especialidade; por ora é somente listagem, sem convite.
@@ -143,6 +151,12 @@ O app contorna o que dá e o restante está registrado no TODO do backend:
   load_adjustment_percent, notes, workout_ids[]}]}`; a resposta traz `status`,
   `current_week` e as fases com `position` e datas derivadas. O app ainda não tem tela de
   planos (consulta virá depois) — o contrato já é o que ele vai consumir.
+- `GET /payments/subscriptions/me` (serviço `payments`) devolve a assinatura e o
+  entitlement do app (`apps.FITNESS`: `plan`, `features.unlimitedStudents`,
+  `features.unlimitedLibrary`, limites `activeStudents`/`workoutTemplates`/
+  `mealTemplates`; ADMIN = `PAY` sem assinatura). A biblioteca de modelos e os gates 402
+  `PLAN_LIMIT_EXCEEDED` (`{code, feature, limit, current, message}`) ficam no web; no app
+  ficam só o status e o atalho para o site.
 - `GET /fitness/professionals` lista personal trainers e nutricionistas ativos
   (`id`, `name`, `domains`) para o diretório do app. Agrega as roles `HEALTH_PERSONAL`
   e `HEALTH_NUTRITIONIST` via `users` (`/internal/profiles/by-role`), exige chamada

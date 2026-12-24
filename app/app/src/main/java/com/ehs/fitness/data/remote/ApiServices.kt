@@ -141,3 +141,8 @@ interface StravaApi {
     @DELETE("fitness/strava/disconnect")
     suspend fun disconnect(): Envelope<StravaDisconnectDto>
 }
+
+interface SubscriptionApi {
+    @GET("payments/subscriptions/me")
+    suspend fun me(): SubscriptionMeDto
+}

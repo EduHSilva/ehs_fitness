@@ -32,6 +32,7 @@ class ApiClient(
     }
 
     private val client = OkHttpClient.Builder()
+        .addInterceptor(PlanLimitInterceptor())
         .addInterceptor(AuthInterceptor(sessionManager))
         .addInterceptor(
             HttpLoggingInterceptor().apply {
@@ -48,6 +49,21 @@ class ApiClient(
         .client(client)
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
+
+    /**
+     * Só intercepta o 402 `PLAN_LIMIT_EXCEEDED` para preservar feature/limit/current.
+     * Os demais erros seguem como resposta normal para o Retrofit (os fluxos existentes
+     * dependem de `HttpException.code()` em 401/403/404).
+     */
+    private class PlanLimitInterceptor : Interceptor {
+        override fun intercept(chain: Interceptor.Chain): Response {
+            val response = chain.proceed(chain.request())
+            if (response.code != 402) return response
+            val error = parsePlanLimit(response.peekBody(64 * 1024).string()) ?: return response
+            response.close()
+            throw error
+        }
+    }
 
     private class AuthInterceptor(private val sessionManager: SessionManager) : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response {
