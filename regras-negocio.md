@@ -181,7 +181,20 @@
   correto é `observation` (não `obs`). O catálogo global é a TACO (597 itens) mais um
   complemento curado de suplementos e industrializados comuns (whey, barras, bebidas
   vegetais etc.), com valores médios de rótulo; o seed sincroniza por `code` (upsert) a
-  cada boot. Alimentos específicos de marca ficam para a futura biblioteca do usuário.
+  cada boot.
+- Biblioteca pessoal de alimentos (`foods.author_id` nulo = catálogo global): o usuário
+  cadastra/edita/exclui os próprios alimentos (nome e macros por 100 g) via
+  `POST`/`PUT`/`DELETE /fitness/diet/meal/food`, visíveis apenas para o autor; o
+  catálogo global não é editável nem excluível por esses endpoints. Nome único por
+  autor (ignorando caixa), macros entre 0 e 9999,99; exclusão é soft delete. Alimentos
+  pessoais têm `code` próprio (`user-<uuid>`) e a resposta traz `custom: true`.
+- A busca de alimentos (`GET /fitness/diet/meal/food?query=`) combina o catálogo global
+  com os alimentos do próprio usuário (os pessoais aparecem primeiro); `mine=true` lista
+  somente os alimentos do usuário (limite 100).
+- Refeições só aceitam alimentos globais ou do próprio usuário; na edição, alimentos
+  que já estavam na refeição continuam aceitos (por exemplo, o nutricionista mantém o
+  alimento pessoal do aluno). Refeições antigas continuam exibindo o alimento mesmo
+  depois de ele ser excluído (preload sem escopo apenas em `Foods.Food`).
 - A quantidade da refeição é sempre em gramas. Quando conhecida, o catálogo traz uma
   medida caseira de referência (`portion_label` + `portion_grams`, ex.: 1 ovo ≈ 50 g,
   1 fatia de pão ≈ 25 g); o web usa isso como atalho de preenchimento e exibe o
@@ -192,7 +205,11 @@
   pelos gramas e podem somar o total da refeição.
 - O backend não calcula totais nem metas de macros. A busca de alimentos ignora acento
   e caixa e combina as palavras do nome (limite 30); a UI exige 2 caracteres.
-- Só o aluno autorizado ou o nutricionista do domínio edita/exclui.
+- Só o aluno autorizado ou o nutricionista do domínio edita/exclui. O web (`/diet`) tem
+  a tela "Meus alimentos" para gerenciar a biblioteca pessoal (lista, cadastro, edição e
+  exclusão); o app apenas exibe os alimentos nas refeições (os macros já vêm no payload).
+- LGPD: a purga do titular remove apenas os alimentos pessoais (`author_id = user_id`);
+  o catálogo global é preservado.
 
 ## Acompanhamento diário
 

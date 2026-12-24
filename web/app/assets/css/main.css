@@ -911,6 +911,37 @@ input[type=checkbox], input[type=radio] { accent-color: var(--color-primary); }
 .selected-list .portion-shortcuts button:hover, .selected-list .portion-shortcuts button.active { border-color: var(--color-primary); color: var(--color-primary); background: var(--color-primary-soft); }
 .selected-list .portion-shortcuts button.active small { color: inherit; }
 
+.food-library { display: grid; gap: 16px; max-height: 68vh; overflow-y: auto; padding-right: 4px; }
+.custom-food-form {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 14px;
+  border: 1px dashed color-mix(in srgb, var(--color-primary) 42%, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-primary-soft) 40%, var(--color-surface));
+}
+.custom-food-form .food-name-field, .custom-food-form .form-actions, .custom-food-form .form-error { grid-column: 1 / -1; }
+.custom-food-form .form-actions { margin-top: 0; }
+.custom-food-form label { color: var(--color-muted); font-size: 11px; }
+.custom-food-form input { height: 36px; padding: 0 10px; font-size: 12px; }
+.food-library-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.food-library-heading h3 { margin: 0; color: var(--color-text); font: 600 14px var(--font-heading); letter-spacing: -.01em; }
+.food-library-heading h3 small { color: var(--color-subtle); font-size: 11px; font-weight: 500; }
+.own-food-list { overflow: auto; max-height: 260px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
+.own-food-list > p { margin: 0; padding: 16px 12px; color: var(--color-muted); font-size: 13px; }
+.own-food-list article { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border-bottom: 1px solid var(--color-border); }
+.own-food-list article:last-child { border-bottom: 0; }
+.own-food-list article > div:first-child { display: grid; gap: 2px; min-width: 0; }
+.own-food-list b { font-size: 13px; }
+.own-food-list small { color: var(--color-muted); font-size: 11px; }
+.own-food-actions { display: flex; gap: 4px; }
+.own-food-actions button { display: grid; padding: 5px; border: 0; border-radius: 6px; color: var(--color-subtle); background: transparent; cursor: pointer; }
+.own-food-actions button:hover { color: var(--color-primary); background: var(--color-primary-soft); }
+.own-food-actions button:last-child:hover { color: var(--color-danger); background: var(--color-danger-soft); }
+.own-food-actions svg { width: 15px; }
+.food-results > button .food-custom-badge { justify-self: start; padding: 1px 6px; border-radius: 999px; color: var(--color-primary); background: var(--color-primary-soft); font-size: 10px; font-weight: 600; }
+
 .meal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
 .meal-card, .workout-list-card { border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); box-shadow: var(--shadow-card); }
 .meal-card { display: grid; grid-template-columns: 44px 1fr; gap: 13px; padding: 20px; }
@@ -1279,7 +1310,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--color-primary); }
   .login-heading h2 { font-size: 26px; }
   .register-heading { margin-top: 38px; }
   .register-heading h2 { font-size: 27px; }
-  .catalog-grid, .form-two-columns, .exercise-fields, .food-fields, .exercise-filters, .custom-exercise-form, .student-form, .exercise-fields-technique { grid-template-columns: 1fr; }
+  .catalog-grid, .form-two-columns, .exercise-fields, .food-fields, .exercise-filters, .custom-exercise-form, .custom-food-form, .student-form, .exercise-fields-technique { grid-template-columns: 1fr; }
   .catalog-grid { gap: 17px; }
   .form-actions { justify-content: stretch; }
   .form-actions button { flex: 1; }

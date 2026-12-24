@@ -1,15 +1,24 @@
 <script setup lang="ts">
 import { useDiet } from '~/features/diet/useDiet'
+import { useFoodLibrary } from '~/features/diet/useFoodLibrary'
 import { useStudentContext } from '~/features/students/useStudentContext'
 
 const { studentId, studentName, canManageDiet, managerName, loadContext } = useStudentContext()
 const diet = useDiet(studentId, canManageDiet)
 const { meals, foods, loading, saving, searching, error: errorMessage, actionError, formError, showForm, editingId, mealName, mealHour, foodQuery, selectedFoods, pendingDelete, deleting, readOnly, load: loadMeals, addFood, removeFood, cancelForm, startEdit, save: saveMeal, requestDelete, cancelDelete, confirmDelete, foodMacros, mealMacros, dayMacros, dayCalories, hasMacros, portionHint, portionShortcuts } = diet
+const { foods: ownFoods, open: foodLibraryOpen, loading: ownFoodsLoading, saving: foodSaving, error: foodLibraryError, formError: foodFormError, feedback: foodFeedback, editingId: foodEditingId, form: foodForm, pendingDelete: pendingFoodDelete, deleting: foodDeleting, load: loadOwnFoods, openLibrary: openFoodLibrary, closeLibrary: closeFoodLibrary, cancelEdit: cancelFoodEdit, startEdit: startFoodEdit, save: saveFood, requestDelete: requestFoodDelete, cancelDelete: cancelFoodDelete, confirmDelete: confirmFoodDelete } = useFoodLibrary()
 
 const deleteOpen = computed({
   get: () => Boolean(pendingDelete.value),
   set: (open: boolean) => { if (!open) cancelDelete() }
 })
+const foodDeleteOpen = computed({
+  get: () => Boolean(pendingFoodDelete.value),
+  set: (open: boolean) => { if (!open) cancelFoodDelete() }
+})
+const foodDeleteDescription = computed(() => pendingFoodDelete.value
+  ? `Deseja excluir "${pendingFoodDelete.value.name}"? As refeições que já usam este alimento continuam exibindo os valores; ele deixa de aparecer na busca.`
+  : '')
 const deleteDescription = computed(() => pendingDelete.value
   ? `Deseja excluir "${pendingDelete.value.name}"? Essa ação não pode ser desfeita.`
   : '')
@@ -23,6 +32,194 @@ useSeoMeta({ title: 'Alimentação' })
 
 <template>
   <div class="app-shell">
+    <UModal
+      v-model:open="foodLibraryOpen"
+      title="Meus alimentos"
+      description="Cadastre alimentos com os valores nutricionais por 100 g para usar nas suas refeições."
+      :dismissible="!foodSaving && !foodDeleting"
+    >
+      <div class="food-library">
+        <p
+          v-if="foodFeedback"
+          class="notice-banner"
+          role="status"
+        >
+          <UIcon name="i-lucide-circle-check" /> {{ foodFeedback }}
+        </p>
+        <p
+          v-if="foodLibraryError"
+          class="form-error form-error-left"
+          role="alert"
+        >
+          {{ foodLibraryError }}
+        </p>
+        <form
+          class="custom-food-form"
+          @submit.prevent="saveFood"
+        >
+          <p class="custom-exercise-form-title">
+            {{ foodEditingId ? 'Editando alimento' : 'Novo alimento' }}
+          </p>
+          <label class="food-name-field">Nome do alimento<input
+            v-model="foodForm.name"
+            maxlength="120"
+            placeholder="Ex.: Panqueca proteica"
+          ></label>
+          <label>Calorias (kcal/100 g)<input
+            v-model="foodForm.calories"
+            type="number"
+            min="0"
+            max="9999.99"
+            step="0.01"
+            placeholder="0"
+          ></label>
+          <label>Proteínas (g/100 g)<input
+            v-model="foodForm.protein"
+            type="number"
+            min="0"
+            max="9999.99"
+            step="0.01"
+            placeholder="0"
+          ></label>
+          <label>Carboidratos (g/100 g)<input
+            v-model="foodForm.carbs"
+            type="number"
+            min="0"
+            max="9999.99"
+            step="0.01"
+            placeholder="0"
+          ></label>
+          <label>Gorduras (g/100 g)<input
+            v-model="foodForm.fat"
+            type="number"
+            min="0"
+            max="9999.99"
+            step="0.01"
+            placeholder="0"
+          ></label>
+          <label>Fibras (g/100 g)<input
+            v-model="foodForm.fiber"
+            type="number"
+            min="0"
+            max="9999.99"
+            step="0.01"
+            placeholder="0"
+          ></label>
+          <p
+            v-if="foodFormError"
+            class="form-error form-error-left"
+            role="alert"
+          >
+            {{ foodFormError }}
+          </p>
+          <div class="form-actions">
+            <button
+              v-if="foodEditingId"
+              type="button"
+              class="secondary-button"
+              :disabled="foodSaving"
+              @click="cancelFoodEdit"
+            >
+              Cancelar edição
+            </button>
+            <button
+              type="submit"
+              class="primary-button"
+              :disabled="foodSaving"
+            >
+              {{ foodSaving ? 'Salvando...' : (foodEditingId ? 'Salvar alimento' : 'Cadastrar alimento') }}
+            </button>
+          </div>
+        </form>
+        <div class="food-library-heading">
+          <h3>Seus alimentos <small>({{ ownFoods.length }})</small></h3>
+          <button
+            type="button"
+            class="icon-text-button"
+            :disabled="ownFoodsLoading"
+            @click="loadOwnFoods"
+          >
+            <UIcon
+              name="i-lucide-refresh-cw"
+              :class="{ spin: ownFoodsLoading }"
+            /> Atualizar
+          </button>
+        </div>
+        <div class="own-food-list">
+          <p v-if="ownFoodsLoading">
+            Carregando alimentos...
+          </p>
+          <p v-else-if="!ownFoods.length">
+            Você ainda não cadastrou alimentos.
+          </p>
+          <article
+            v-for="food in ownFoods"
+            :key="food.id"
+          >
+            <div>
+              <b>{{ food.name }}</b>
+              <small v-if="hasMacros(food)">{{ foodMacros(food, 100) }} (por 100 g)</small>
+              <small v-else>Sem valores nutricionais informados</small>
+            </div>
+            <div class="own-food-actions">
+              <button
+                type="button"
+                aria-label="Editar alimento"
+                @click="startFoodEdit(food)"
+              >
+                <UIcon name="i-lucide-pencil" />
+              </button>
+              <button
+                type="button"
+                aria-label="Excluir alimento"
+                @click="requestFoodDelete(food)"
+              >
+                <UIcon name="i-lucide-trash-2" />
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+      <template #footer>
+        <div class="form-actions">
+          <button
+            type="button"
+            class="secondary-button"
+            :disabled="foodSaving || foodDeleting"
+            @click="closeFoodLibrary"
+          >
+            Fechar
+          </button>
+        </div>
+      </template>
+    </UModal>
+    <UModal
+      v-model:open="foodDeleteOpen"
+      title="Excluir alimento"
+      :description="foodDeleteDescription"
+      :dismissible="!foodDeleting"
+    >
+      <template #footer>
+        <div class="form-actions">
+          <button
+            type="button"
+            class="secondary-button"
+            :disabled="foodDeleting"
+            @click="cancelFoodDelete"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="primary-button"
+            :disabled="foodDeleting"
+            @click="confirmFoodDelete"
+          >
+            {{ foodDeleting ? 'Excluindo...' : 'Excluir' }}
+          </button>
+        </div>
+      </template>
+    </UModal>
     <UModal
       v-model:open="deleteOpen"
       title="Excluir refeição"
@@ -63,6 +260,13 @@ useSeoMeta({ title: 'Alimentação' })
           >
             <UIcon name="i-lucide-file-down" /> Exportar
           </NuxtLink><button
+            v-if="!readOnly"
+            type="button"
+            class="secondary-button"
+            @click="openFoodLibrary"
+          >
+            <UIcon name="i-lucide-book-open" /> Meus alimentos
+          </button><button
             v-if="!readOnly"
             class="secondary-button"
             @click="showForm = true"
@@ -163,6 +367,10 @@ useSeoMeta({ title: 'Alimentação' })
                 v-if="portionHint(food)"
                 class="food-portion"
               >{{ portionHint(food) }}</small>
+              <small
+                v-if="food.custom"
+                class="food-custom-badge"
+              >Meu alimento</small>
             </span><UIcon name="i-lucide-plus" />
           </button><p v-if="!searching && !foods.length">
             Nenhum alimento encontrado.
