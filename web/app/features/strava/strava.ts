@@ -20,6 +20,10 @@ export function formatStravaDateTime(value?: string | null) {
   return `${part('day')}/${part('month')}/${part('year')} às ${part('hour')}:${part('minute')}`
 }
 
+export function stravaSectionVisible(status: StravaStatus | null) {
+  return status?.configured === true || status?.connected === true
+}
+
 export function stravaAthleteLabel(status: StravaStatus | null) {
   const name = status?.athleteName?.trim()
   if (name) return name

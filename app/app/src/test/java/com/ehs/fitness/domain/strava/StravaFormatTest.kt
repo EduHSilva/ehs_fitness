@@ -17,6 +17,13 @@ class StravaFormatTest {
     }
 
     @Test
+    fun `secao fica oculta quando o Strava nao esta configurado nem conectado`() {
+        assertEquals(false, StravaFormat.sectionVisible(configured = false, connected = false))
+        assertEquals(true, StravaFormat.sectionVisible(configured = true, connected = false))
+        assertEquals(true, StravaFormat.sectionVisible(configured = false, connected = true))
+    }
+
+    @Test
     fun `rotulo do atleta usa fallbacks`() {
         assertEquals(
             "Ana Souza",

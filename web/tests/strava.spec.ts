@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { formatStravaDateTime, formatStravaSync, stravaAthleteLabel } from '~/features/strava/strava'
+import { formatStravaDateTime, formatStravaSync, stravaAthleteLabel, stravaSectionVisible } from '~/features/strava/strava'
 
 describe('formatação do Strava', () => {
+  it('oculta a seção quando o Strava não está configurado nem conectado', () => {
+    expect(stravaSectionVisible(null)).toBe(false)
+    expect(stravaSectionVisible({ configured: false, connected: false })).toBe(false)
+    expect(stravaSectionVisible({ configured: true, connected: false })).toBe(true)
+    expect(stravaSectionVisible({ configured: false, connected: true })).toBe(true)
+  })
+
   it('formata timestamps RFC3339 no fuso de São Paulo', () => {
     expect(formatStravaDateTime('2026-12-22T22:30:00Z')).toBe('22/12/2026 às 19:30')
     expect(formatStravaDateTime('2026-01-05T12:05:00Z')).toBe('05/01/2026 às 09:05')

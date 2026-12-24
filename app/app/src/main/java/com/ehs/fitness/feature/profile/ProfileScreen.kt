@@ -211,18 +211,20 @@ fun ProfileScreen(onLogout: () -> Unit) {
                     }
                 }
 
-                Spacer(Modifier.height(12.dp))
-                ScreenDivider()
-                Spacer(Modifier.height(12.dp))
-                Text("Integrações", style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.height(8.dp))
-                StravaSection(
-                    state = strava,
-                    onConnect = vm::connectStrava,
-                    onSync = vm::syncStrava,
-                    onDisconnect = vm::disconnectStrava,
-                    onRetry = vm::refreshStrava,
-                )
+                if (strava.statusAvailable && StravaFormat.sectionVisible(strava.configured, strava.connected)) {
+                    Spacer(Modifier.height(12.dp))
+                    ScreenDivider()
+                    Spacer(Modifier.height(12.dp))
+                    Text("Integrações", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(8.dp))
+                    StravaSection(
+                        state = strava,
+                        onConnect = vm::connectStrava,
+                        onSync = vm::syncStrava,
+                        onDisconnect = vm::disconnectStrava,
+                        onRetry = vm::refreshStrava,
+                    )
+                }
 
                 Spacer(Modifier.height(12.dp))
                 ScreenDivider()
@@ -405,21 +407,6 @@ private fun StravaSection(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Você será direcionado ao Strava para autorizar a importação do cardio. Ao voltar, sincronize suas atividades.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                OutlinedButton(
-                    onClick = {},
-                    enabled = false,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
-                ) {
-                    Text("Conectar com Strava", style = MaterialTheme.typography.labelMedium)
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "A integração com o Strava não está disponível neste ambiente.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
