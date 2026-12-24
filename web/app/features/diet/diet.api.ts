@@ -1,5 +1,5 @@
 import type { ApiRequest, ApiResponse } from '~/types/api'
-import type { Food, Meal, MealFood } from './types'
+import type { Food, FoodInput, Meal, MealFood } from './types'
 
 function studentQuery(studentId?: string) {
   return studentId ? `?student_id=${encodeURIComponent(studentId)}` : ''
@@ -15,6 +15,22 @@ export function fetchMeals(request: ApiRequest, studentId?: string) {
 
 export function searchFoods(request: ApiRequest, query: string) {
   return request<ApiResponse<Food[]>>(`/fitness/diet/meal/food?query=${encodeURIComponent(query)}`)
+}
+
+export function fetchOwnFoods(request: ApiRequest) {
+  return request<ApiResponse<Food[]>>('/fitness/diet/meal/food?mine=true')
+}
+
+export function createFood(request: ApiRequest, input: FoodInput) {
+  return request<ApiResponse<Food>>('/fitness/diet/meal/food', { method: 'POST', body: input })
+}
+
+export function updateFood(request: ApiRequest, id: number, input: FoodInput) {
+  return request<ApiResponse<Food>>(`/fitness/diet/meal/food?id=${encodeURIComponent(id)}`, { method: 'PUT', body: input })
+}
+
+export function deleteFood(request: ApiRequest, id: number) {
+  return request(`/fitness/diet/meal/food?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
 export function createMeal(request: ApiRequest, input: { name: string, hour: string, foods: MealFood[], studentId?: string }) {
