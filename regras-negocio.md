@@ -293,6 +293,9 @@
   (`GET /fitness/professionals`), com busca por nome e filtro por especialidade. Por ora
   é somente listagem; convites continuam no web.
 - Perfil continua permitindo nome, tema, política de privacidade, troca de senha e sair.
+- A integração com Strava só é exibida no perfil (web e app) quando
+  `GET /fitness/strava/status` retorna `configured` ou `connected`; sem as chaves
+  configuradas, a seção/botão de Strava fica oculto.
 - O app permite **executar** um treino: mostra o exercício e a série atuais e inicia o
   cronômetro de descanso ao concluir a série. Cardio aparece como uma etapa única por
   tempo (`duration_seconds`). Técnicas avançadas da prescrição são executadas: drop set

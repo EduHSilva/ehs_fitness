@@ -9,6 +9,8 @@ import java.time.format.DateTimeFormatter
 object StravaFormat {
     private val dateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
 
+    fun sectionVisible(configured: Boolean, connected: Boolean): Boolean = configured || connected
+
     fun athleteLabel(status: StravaStatus?): String {
         val name = status?.athleteName?.trim().orEmpty()
         if (name.isNotEmpty()) return name

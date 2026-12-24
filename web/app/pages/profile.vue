@@ -2,6 +2,7 @@
 import { errorMessage } from '~/types/api'
 import { changePassword, updateAccount } from '~/features/profile/profile.api'
 import { useStrava } from '~/features/strava/useStrava'
+import { stravaSectionVisible } from '~/features/strava/strava'
 import { domainLabel } from '~/features/students/types'
 
 const router = useRouter()
@@ -11,6 +12,7 @@ const { user, token, domains, write, clear } = useSession()
 const colorMode = useColorMode()
 
 const {
+  status: stravaStatus,
   loading: stravaLoading,
   connecting: stravaConnecting,
   syncing: stravaSyncing,
@@ -31,6 +33,8 @@ const {
   cancelDisconnect: cancelStravaDisconnect,
   confirmDisconnect: confirmStravaDisconnect
 } = useStrava()
+
+const stravaVisible = computed(() => stravaSectionVisible(stravaStatus.value))
 
 const disconnectOpen = computed({
   get: () => stravaPendingDisconnect.value,
@@ -333,104 +337,91 @@ useSeoMeta({ title: 'Configurações' })
             O tema fica salvo neste navegador e também pode seguir a preferência do sistema.
           </p>
 
-          <div
-            class="section-heading"
-            style="margin-top: 20px"
-          >
-            <div>
-              <p>INTEGRAÇÕES</p>
-              <h2>Strava</h2>
+          <template v-if="stravaVisible">
+            <div
+              class="section-heading"
+              style="margin-top: 20px"
+            >
+              <div>
+                <p>INTEGRAÇÕES</p>
+                <h2>Strava</h2>
+              </div>
             </div>
-          </div>
 
-          <p
-            v-if="stravaLoading"
-            class="skills-hint"
-          >
-            Carregando status do Strava...
-          </p>
-          <template v-else>
             <p
-              v-if="stravaFeedback"
-              class="notice-banner"
-              role="status"
+              v-if="stravaLoading"
+              class="skills-hint"
             >
-              <UIcon name="i-lucide-circle-check" /> {{ stravaFeedback }}
+              Carregando status do Strava...
             </p>
-            <p
-              v-if="stravaError"
-              class="form-error form-error-left"
-              role="alert"
-            >
-              {{ stravaError }}
-            </p>
-
-            <template v-if="stravaConnected">
-              <p class="skills-hint">
-                <b>{{ stravaAthleteName }}</b> conectado<template v-if="stravaConnectedAt">
-                  desde {{ stravaConnectedAt }}
-                </template>.
-                <br>
-                <template v-if="stravaLastSynced">
-                  Última sincronização em {{ stravaLastSynced }}.
-                </template>
-                <template v-else>
-                  Ainda não sincronizado.
-                </template>
+            <template v-else>
+              <p
+                v-if="stravaFeedback"
+                class="notice-banner"
+                role="status"
+              >
+                <UIcon name="i-lucide-circle-check" /> {{ stravaFeedback }}
               </p>
-              <div class="strava-actions">
+              <p
+                v-if="stravaError"
+                class="form-error form-error-left"
+                role="alert"
+              >
+                {{ stravaError }}
+              </p>
+
+              <template v-if="stravaConnected">
+                <p class="skills-hint">
+                  <b>{{ stravaAthleteName }}</b> conectado<template v-if="stravaConnectedAt">
+                    desde {{ stravaConnectedAt }}
+                  </template>.
+                  <br>
+                  <template v-if="stravaLastSynced">
+                    Última sincronização em {{ stravaLastSynced }}.
+                  </template>
+                  <template v-else>
+                    Ainda não sincronizado.
+                  </template>
+                </p>
+                <div class="strava-actions">
+                  <button
+                    class="secondary-button"
+                    type="button"
+                    :disabled="stravaBusy"
+                    @click="syncStrava"
+                  >
+                    <UIcon
+                      name="i-lucide-refresh-cw"
+                      :class="{ spin: stravaSyncing }"
+                    />
+                    {{ stravaSyncing ? 'Sincronizando...' : 'Sincronizar agora' }}
+                  </button>
+                  <button
+                    class="icon-text-button strava-disconnect"
+                    type="button"
+                    :disabled="stravaBusy"
+                    @click="requestStravaDisconnect"
+                  >
+                    Desconectar
+                  </button>
+                </div>
+              </template>
+              <template v-else-if="stravaConfigured">
                 <button
                   class="secondary-button"
                   type="button"
                   :disabled="stravaBusy"
-                  @click="syncStrava"
+                  @click="connectStravaAccount"
                 >
-                  <UIcon
-                    name="i-lucide-refresh-cw"
-                    :class="{ spin: stravaSyncing }"
-                  />
-                  {{ stravaSyncing ? 'Sincronizando...' : 'Sincronizar agora' }}
+                  <UIcon name="i-lucide-activity" /> {{ stravaConnecting ? 'Abrindo Strava...' : 'Conectar com Strava' }}
                 </button>
-                <button
-                  class="icon-text-button strava-disconnect"
-                  type="button"
-                  :disabled="stravaBusy"
-                  @click="requestStravaDisconnect"
+                <p
+                  class="skills-hint"
+                  style="margin-top: 10px"
                 >
-                  Desconectar
-                </button>
-              </div>
-            </template>
-            <template v-else-if="stravaConfigured">
-              <button
-                class="secondary-button"
-                type="button"
-                :disabled="stravaBusy"
-                @click="connectStravaAccount"
-              >
-                <UIcon name="i-lucide-activity" /> {{ stravaConnecting ? 'Abrindo Strava...' : 'Conectar com Strava' }}
-              </button>
-              <p
-                class="skills-hint"
-                style="margin-top: 10px"
-              >
-                Importe suas atividades de cardio do Strava para o acompanhamento. Você será direcionado ao Strava para autorizar o acesso.
-              </p>
-            </template>
-            <template v-else>
-              <button
-                class="secondary-button"
-                type="button"
-                disabled
-              >
-                <UIcon name="i-lucide-activity" /> Conectar com Strava
-              </button>
-              <p
-                class="skills-hint"
-                style="margin-top: 10px"
-              >
-                A integração com o Strava não está disponível neste ambiente.
-              </p>
+                  Importe suas atividades de cardio do Strava para o acompanhamento. Você será direcionado ao Strava para autorizar o acesso.
+                </p>
+              </template>
             </template>
           </template>
         </aside>
