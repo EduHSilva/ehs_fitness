@@ -8,6 +8,9 @@ data class AuthUser(
     val name: String = "",
     val email: String = "",
     val roles: List<String> = emptyList(),
+    val cpf: String = "",
+    val googleLinked: Boolean = false,
+    val googleEmail: String? = null,
 ) {
     /** Rótulo do papel principal, usado no perfil e no menu. */
     val roleLabel: String

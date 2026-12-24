@@ -1,5 +1,6 @@
 package com.ehs.fitness.feature.profile
 
+import android.app.Activity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,8 +62,11 @@ import com.ehs.fitness.core.ui.components.ScreenDivider
 import com.ehs.fitness.core.ui.components.Tag
 import com.ehs.fitness.core.ui.theme.FitnessTheme
 import com.ehs.fitness.domain.strava.StravaFormat
+import com.ehs.fitness.feature.auth.GoogleSignIn
 import com.ehs.fitness.ui.LocalContainer
 import com.ehs.fitness.ui.appViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @Composable
 fun ProfileScreen(onLogout: () -> Unit) {
@@ -70,13 +75,18 @@ fun ProfileScreen(onLogout: () -> Unit) {
         ProfileViewModel(it.authRepository, it.stravaRepository)
     }
     val state by vm.state.collectAsStateWithLifecycle()
+    val google by vm.google.collectAsStateWithLifecycle()
     val strava by vm.strava.collectAsStateWithLifecycle()
     val session by vm.session.collectAsStateWithLifecycle()
     val settings = LocalAppSettings.current
     val theme by settings.theme.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val activity = context as? Activity
+    val scope = rememberCoroutineScope()
 
     val user = session?.user
+    val googleLinked = user?.googleLinked == true
+    var confirmUnlinkGoogle by remember { mutableStateOf(false) }
     var name by rememberSaveable(user?.name) { mutableStateOf(user?.name.orEmpty()) }
     val dark = theme == AppTheme.DARK
 
@@ -177,6 +187,147 @@ fun ProfileScreen(onLogout: () -> Unit) {
 
         item {
             ContentCard {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Conta Google", style = MaterialTheme.typography.titleMedium)
+                    Tag(
+                        text = if (googleLinked) "Vinculada" else "Não vinculada",
+                        color = if (googleLinked) {
+                            FitnessTheme.colors.success
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        background = if (googleLinked) {
+                            FitnessTheme.colors.successSoft
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
+                        },
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                if (googleLinked) {
+                    Text(
+                        user?.googleEmail?.takeIf { it.isNotBlank() } ?: "Conta Google vinculada",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        "Use esta conta Google para entrar no aplicativo.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(
+                        "Nenhuma conta Google vinculada.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                Spacer(Modifier.height(12.dp))
+                if (!googleLinked) {
+                    val available = container.googleLoginEnabled && activity != null
+                    OutlinedButton(
+                        onClick = {
+                            if (activity != null && container.googleLoginEnabled) {
+                                scope.launch {
+                                    val token = try {
+                                        GoogleSignIn.requestIdToken(activity, container.googleWebClientId)
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (_: Exception) {
+                                        vm.reportGoogleLinkFailure()
+                                        null
+                                    }
+                                    if (token != null) vm.linkGoogle(token)
+                                }
+                            }
+                        },
+                        enabled = available && !google.busy,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp),
+                    ) {
+                        if (google.linking) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(15.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        } else {
+                            Text("G", fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (google.linking) "Vinculando..." else "Vincular Google",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                    if (!available) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Vínculo com Google indisponível nesta instalação.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = { confirmUnlinkGoogle = true },
+                        enabled = !google.busy,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, FitnessTheme.colors.danger.copy(alpha = 0.4f)),
+                        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                            contentColor = FitnessTheme.colors.danger,
+                            disabledContentColor = FitnessTheme.colors.danger.copy(alpha = 0.5f),
+                        ),
+                    ) {
+                        if (google.unlinking) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(15.dp),
+                                strokeWidth = 2.dp,
+                                color = FitnessTheme.colors.danger,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(
+                            if (google.unlinking) "Desvinculando..." else "Desvincular",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+
+                google.feedback?.let { message ->
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FitnessTheme.colors.success,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(FitnessTheme.colors.successSoft, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }
+                google.error?.let { message ->
+                    Spacer(Modifier.height(10.dp))
+                    ErrorBanner(message = message)
+                }
+
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "O Google só entra em contas já vinculadas e não cria uma conta nova. O desvínculo exige uma senha local cadastrada.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        item {
+            ContentCard {
                 Text("Preferências", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(12.dp))
                 Row(
@@ -268,6 +419,20 @@ fun ProfileScreen(onLogout: () -> Unit) {
                     .padding(top = 4.dp),
             )
         }
+    }
+
+    if (confirmUnlinkGoogle) {
+        ConfirmDialog(
+            title = "Desvincular Google",
+            message = "Você deixará de entrar nesta conta com o Google. Se sua conta tiver senha local, continue entrando com e-mail e senha.",
+            confirmLabel = "Desvincular",
+            onConfirm = {
+                confirmUnlinkGoogle = false
+                vm.unlinkGoogle()
+            },
+            onDismiss = { confirmUnlinkGoogle = false },
+            destructive = true,
+        )
     }
 }
 

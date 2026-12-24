@@ -37,6 +37,37 @@
 - `ADMIN` tem acesso administrativo pela regra da plataforma, mas não tem fluxo de
   gestão de alunos no produto.
 
+### Cadastro com CPF e vínculo Google
+
+- Todo cadastro exige **CPF válido e único** (11 dígitos, normalizado sem máscara). O
+  backend é a fonte da verdade: CPF inválido ou validação inválida responde `400`; CPF
+  já cadastrado responde `409`. O cadastro continua respondendo `202` genérico (sem
+  revelar existência de conta); e-mail já existente também responde `202` sem criar
+  nova conta.
+- Web e app exibem o campo CPF em todos os fluxos de cadastro (aluno, personal e
+  nutricionista), com máscara `000.000.000-00` e mensagem do backend para `400`/`409`.
+- O vínculo Google no cadastro é opcional: o cliente obtém o ID token pelo fluxo
+  Google existente (GSI no web, Credential Manager no app) e envia `tokenGmail` no
+  corpo de `POST /users/auth/register`. Token inválido responde `400`; Google já
+  vinculado a outra conta responde `409`.
+- `POST /users/auth/login` com `tokenGmail` só entra em conta existente já vinculada ao
+  Google; sem vínculo responde `401` com orientação para entrar com e-mail/senha e
+  vincular no perfil, **sem criar conta automaticamente**. O frontend não
+  auto-provisiona conta e trata esse `401` como orientação de vínculo, não como sessão
+  expirada.
+- As respostas de login, `GET /users/auth/me` e `PUT /users/auth/password` incluem
+  `cpf`, `googleLinked` e `googleEmail` (o ID token do Google nunca é persistido nem
+  devolvido).
+- `POST /users/auth/google/link` (JWT) recebe `{"tokenGmail":"..."}` e vincula o Google
+  à conta autenticada: `200` idempotente para o mesmo Google, `400` token inválido e
+  `409` conflito (Google já vinculado a outra conta ou conta já vinculada a outro
+  Google). `DELETE /users/auth/google/unlink` (JWT) desvincula: `200` idempotente e
+  `409` quando a conta não possui senha local.
+- No perfil (web e app), a seção "Conta Google" mostra `googleEmail` quando vinculada
+  ou "não vinculada", oferece **Vincular Google** e **Desvincular** (com confirmação),
+  exibe mensagens de sucesso/erro do backend e atualiza o usuário pelo retorno ou por
+  `/users/auth/me`.
+
 ### Matriz de permissões
 
 | Ação | Aluno sem profissional no domínio | Aluno com profissional no domínio | Personal trainer | Nutricionista |

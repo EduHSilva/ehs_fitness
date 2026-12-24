@@ -6,6 +6,9 @@ export type AccountProfile = {
   email: string
   roles?: string[]
   companyName?: string
+  cpf?: string | null
+  googleLinked?: boolean
+  googleEmail?: string | null
 }
 
 export type AccountSession = AccountProfile & {

@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 
 data class AuthUiState(
     val pending: Boolean = false,
@@ -63,15 +64,35 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
             } catch (e: EmailConfirmationRequiredException) {
                 _state.update { it.copy(notice = e.message) }
             } catch (e: Exception) {
-                _state.update { it.copy(error = e.userMessage("Não foi possível entrar com o Google.")) }
+                _state.update {
+                    val unlinked = (e as? HttpException)?.code() == 401
+                    if (unlinked) {
+                        val base = e.userMessage(
+                            "Conta Google não vinculada. Entre com e-mail e senha e vincule o Google no seu perfil.",
+                        )
+                        it.copy(
+                            error = if (base.contains("Nenhuma conta")) base
+                            else "$base Nenhuma conta foi criada.",
+                        )
+                    } else {
+                        it.copy(error = e.userMessage("Não foi possível entrar com o Google."))
+                    }
+                }
             } finally {
                 _state.update { it.copy(pending = false) }
             }
         }
     }
 
-    fun register(name: String, email: String, password: String, role: String) {
-        AuthValidation.registerError(name, email, password)?.let { message ->
+    fun register(
+        name: String,
+        email: String,
+        password: String,
+        cpf: String,
+        role: String,
+        googleToken: String? = null,
+    ) {
+        AuthValidation.registerError(name, email, password, cpf)?.let { message ->
             _state.update { it.copy(registerError = message) }
             return
         }
@@ -81,7 +102,7 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
                 it.copy(registerPending = true, registerError = null, registerSuccess = false)
             }
             try {
-                authRepository.register(email, name, password, role)
+                authRepository.register(email, name, password, cpf, role, googleToken)
                 _state.update {
                     it.copy(registerSuccess = true, registeredEmail = email.trim())
                 }
@@ -107,6 +128,10 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
 
     fun reportGoogleFailure() {
         _state.update { it.copy(error = "Não foi possível entrar com o Google. Tente novamente.") }
+    }
+
+    fun reportRegisterGoogleFailure() {
+        _state.update { it.copy(registerError = "Não foi possível conectar com o Google. Tente novamente.") }
     }
 }
 

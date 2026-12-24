@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { errorMessage } from '~/types/api'
 import { changePassword, updateAccount } from '~/features/profile/profile.api'
+import { fetchAuthMe, linkGoogleAccount, unlinkGoogleAccount } from '~/features/auth/auth.api'
+import { decodeGoogleIdTokenEmail, useGoogleIdentityPrompt } from '~/features/auth/google'
+import { sessionUserFromAuth } from '~/composables/useSession'
 import { useStrava } from '~/features/strava/useStrava'
 import { stravaSectionVisible } from '~/features/strava/strava'
 import { domainLabel } from '~/features/students/types'
@@ -54,6 +57,100 @@ const confirmPassword = ref('')
 const savingPassword = ref(false)
 const passwordFeedback = ref('')
 const passwordError = ref('')
+
+const googleLoading = ref(true)
+const googleLinking = ref(false)
+const googleUnlinking = ref(false)
+const googleError = ref('')
+const googleFeedback = ref('')
+const googlePendingUnlink = ref(false)
+const googleBusy = computed(() => googleLinking.value || googleUnlinking.value)
+const googleLinked = computed(() => user.value?.googleLinked === true)
+const googleEmail = computed(() => user.value?.googleEmail ?? '')
+const googleUnlinkOpen = computed({
+  get: () => googlePendingUnlink.value,
+  set: (open: boolean) => {
+    if (!open && !googleUnlinking.value) googlePendingUnlink.value = false
+  }
+})
+
+const {
+  enabled: googleEnabled,
+  failed: googleFailed,
+  promptGoogle
+} = useGoogleIdentityPrompt({
+  onCredential: (credential) => {
+    void linkGoogleAccountToken(credential)
+  },
+  onUnavailable: () => {
+    googleError.value = 'Não foi possível abrir o Google. Tente novamente.'
+  }
+})
+
+const googleAvailable = computed(() => googleEnabled.value && !googleFailed.value)
+
+async function refreshAccount() {
+  const account = (await fetchAuthMe(request)).data
+  if (!account?.token) throw new Error('Conta não retornada pela API.')
+  write(account.token, sessionUserFromAuth(account, user.value))
+  name.value = user.value?.name || user.value?.username || ''
+}
+
+async function linkGoogleAccountToken(idToken: string) {
+  if (googleBusy.value) return
+  googleLinking.value = true
+  googleError.value = ''
+  googleFeedback.value = ''
+  try {
+    const response = await linkGoogleAccount(request, idToken)
+    if (user.value) {
+      const linkedEmail = decodeGoogleIdTokenEmail(idToken)
+      write(token.value, {
+        ...user.value,
+        googleLinked: true,
+        googleEmail: linkedEmail || user.value.googleEmail || null
+      })
+    }
+    await refreshAccount().catch(() => undefined)
+    googleFeedback.value = response.message || 'Conta Google vinculada com sucesso.'
+  } catch (cause) {
+    googleError.value = errorMessage(cause, 'Não foi possível vincular a conta Google.')
+  } finally {
+    googleLinking.value = false
+  }
+}
+
+function requestGoogleUnlink() {
+  if (googleBusy.value) return
+  googleError.value = ''
+  googleFeedback.value = ''
+  googlePendingUnlink.value = true
+}
+
+function cancelGoogleUnlink() {
+  if (googleUnlinking.value) return
+  googlePendingUnlink.value = false
+}
+
+async function confirmGoogleUnlink() {
+  if (googleBusy.value) return
+  googlePendingUnlink.value = false
+  googleUnlinking.value = true
+  googleError.value = ''
+  googleFeedback.value = ''
+  try {
+    const response = await unlinkGoogleAccount(request)
+    if (user.value) {
+      write(token.value, { ...user.value, googleLinked: false, googleEmail: null })
+    }
+    await refreshAccount().catch(() => undefined)
+    googleFeedback.value = response.message || 'Conta Google desvinculada com sucesso.'
+  } catch (cause) {
+    googleError.value = errorMessage(cause, 'Não foi possível desvincular a conta Google.')
+  } finally {
+    googleUnlinking.value = false
+  }
+}
 
 const themes = [
   { value: 'light', label: 'Claro', icon: 'i-lucide-sun' },
@@ -113,12 +210,7 @@ async function savePassword() {
   try {
     const account = (await changePassword(request, currentPassword.value, newPassword.value)).data
     if (account?.token && user.value) {
-      write(account.token, {
-        ...user.value,
-        name: account.username,
-        username: account.username,
-        email: account.email
-      })
+      write(account.token, sessionUserFromAuth(account, user.value))
     }
     currentPassword.value = ''
     newPassword.value = ''
@@ -141,6 +233,15 @@ onMounted(async () => {
     await router.replace({ path: '/profile', query })
   }
   await handleStravaReturn(outcome)
+  try {
+    await refreshAccount()
+  } catch (cause) {
+    if (user.value) {
+      googleError.value = errorMessage(cause, 'Não foi possível atualizar os dados da conta.')
+    }
+  } finally {
+    googleLoading.value = false
+  }
 })
 
 useSeoMeta({ title: 'Configurações' })
@@ -171,6 +272,33 @@ useSeoMeta({ title: 'Configurações' })
             @click="confirmStravaDisconnect"
           >
             {{ stravaDisconnecting ? 'Desconectando...' : 'Desconectar' }}
+          </button>
+        </div>
+      </template>
+    </UModal>
+    <UModal
+      v-model:open="googleUnlinkOpen"
+      title="Desvincular conta Google"
+      description="Você deixará de entrar com o Google. Se a conta não tiver senha local, o desvínculo será bloqueado."
+      :dismissible="!googleUnlinking"
+    >
+      <template #footer>
+        <div class="form-actions">
+          <button
+            class="secondary-button"
+            type="button"
+            :disabled="googleUnlinking"
+            @click="cancelGoogleUnlink"
+          >
+            Cancelar
+          </button>
+          <button
+            class="primary-button"
+            type="button"
+            :disabled="googleUnlinking"
+            @click="confirmGoogleUnlink"
+          >
+            {{ googleUnlinking ? 'Desvinculando...' : 'Desvincular' }}
           </button>
         </div>
       </template>
@@ -258,6 +386,98 @@ useSeoMeta({ title: 'Configurações' })
             >
               {{ nameError }}
             </p>
+          </article>
+
+          <article class="registration-card">
+            <div class="registration-heading">
+              <div>
+                <p class="eyebrow">
+                  <span /> acesso
+                </p>
+                <h2>Conta Google</h2>
+              </div>
+            </div>
+            <p
+              v-if="googleLoading"
+              class="skills-hint"
+            >
+              Carregando conta Google...
+            </p>
+            <template v-else>
+              <p
+                v-if="googleLinked"
+                class="skills-hint"
+              >
+                Conta Google vinculada:
+                <b>{{ googleEmail || 'e-mail não informado' }}</b>
+              </p>
+              <p
+                v-else
+                class="skills-hint"
+              >
+                Conta Google não vinculada.
+              </p>
+              <div class="google-actions">
+                <template v-if="googleLinked">
+                  <button
+                    class="secondary-button"
+                    type="button"
+                    :disabled="googleBusy"
+                    @click="requestGoogleUnlink"
+                  >
+                    <UIcon name="i-lucide-unlink" />
+                    {{ googleUnlinking ? 'Desvinculando...' : 'Desvincular' }}
+                  </button>
+                </template>
+                <template v-else>
+                  <button
+                    v-if="googleAvailable"
+                    class="primary-button"
+                    type="button"
+                    :disabled="googleBusy"
+                    @click="promptGoogle"
+                  >
+                    <UIcon name="i-lucide-link" />
+                    {{ googleLinking ? 'Vinculando...' : 'Vincular Google' }}
+                  </button>
+                  <p
+                    v-else-if="googleFailed"
+                    class="form-error form-error-left"
+                    role="alert"
+                  >
+                    Não foi possível carregar o vínculo com Google.
+                  </p>
+                  <p
+                    v-else
+                    class="skills-hint"
+                  >
+                    O vínculo com Google não está disponível neste ambiente.
+                  </p>
+                </template>
+              </div>
+              <p
+                v-if="googleFeedback"
+                class="notice-banner"
+                role="status"
+              >
+                <UIcon name="i-lucide-circle-check" /> {{ googleFeedback }}
+              </p>
+              <p
+                v-if="googleError"
+                class="form-error form-error-left"
+                role="alert"
+              >
+                {{ googleError }}
+              </p>
+              <p
+                v-if="!googleLinked"
+                class="skills-hint"
+                style="margin-top: 10px"
+              >
+                O Google só entra em contas já vinculadas. Vincule aqui usando uma conta Google
+                existente; o vínculo não cria uma conta nova.
+              </p>
+            </template>
           </article>
 
           <article class="registration-card">

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { readStoredInviteToken, storeInviteToken } from '~/features/students/invite'
-import type { SessionUser } from '~/composables/useSession'
+import { loadGoogleIdentity } from '~/features/auth/google'
+import { sessionUserFromAuth } from '~/composables/useSession'
 
 const route = useRoute()
 const email = ref('')
@@ -12,21 +13,6 @@ const errorMessage = ref('')
 /** 202 do login: e-mail de confirmação de acesso enviado (sem sessão emitida). */
 const emailNotice = ref('')
 const config = useRuntimeConfig()
-
-type GoogleTokenResponse = { credential?: string }
-type GoogleWindow = Window & {
-  google?: {
-    accounts?: {
-      id?: {
-        initialize: (options: {
-          client_id: string
-          callback: (response: GoogleTokenResponse) => void
-        }) => void
-        renderButton: (parent: HTMLElement, options: Record<string, unknown>) => void
-      }
-    }
-  }
-}
 
 const googleSlot = ref<HTMLElement | null>(null)
 const googleEnabled = computed(() => Boolean(config.public.googleClientId))
@@ -58,22 +44,6 @@ function renderGoogleButton() {
   })
 }
 
-async function loadGoogleIdentity() {
-  const w = window as GoogleWindow
-  if (w.google?.accounts?.id) return w.google
-  await new Promise<void>((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = 'https://accounts.google.com/gsi/client'
-    script.async = true
-    script.defer = true
-    script.onload = () => resolve()
-    script.onerror = () => reject(new Error('Falha ao carregar o Google'))
-    document.head.appendChild(script)
-  })
-  if (!w.google?.accounts?.id) throw new Error('Google indisponível')
-  return w.google
-}
-
 type SessionPayload = {
   token?: string
   id?: string
@@ -81,6 +51,9 @@ type SessionPayload = {
   email?: string
   roles?: string[]
   apps?: string[]
+  cpf?: string | null
+  googleLinked?: boolean
+  googleEmail?: string | null
   user?: Record<string, unknown>
 }
 
@@ -88,14 +61,7 @@ function applySession(data?: SessionPayload) {
   if (!data?.token) throw new Error('Não foi possível entrar com estas credenciais.')
   // O login devolve o usuário "achatado" (id/username/email/roles); guardamos nesse
   // formato para o restante do app ler `user.id` e `user.roles`.
-  const loggedUser = (data.user ?? {
-    id: data.id,
-    username: data.username,
-    email: data.email,
-    roles: data.roles ?? [],
-    apps: data.apps ?? []
-  }) as SessionUser
-  saveSession(data.token, loggedUser, keepConnected.value)
+  saveSession(data.token, sessionUserFromAuth(data), keepConnected.value)
   storeInviteToken(route.query.invite)
 }
 
@@ -158,6 +124,22 @@ async function submitGoogle(idToken: string) {
     applySession(response.data)
     await afterLogin()
   } catch (error: unknown) {
+    const fetchError = error as {
+      statusCode?: number
+      response?: { status?: number }
+      data?: { message?: string }
+      message?: string
+    }
+    const status = fetchError.statusCode ?? fetchError.response?.status
+    if (status === 401) {
+      // Login Google não cria conta: orienta o cadastro local e o vínculo no perfil.
+      const base = fetchError.data?.message
+        || 'Conta Google não vinculada. Entre com e-mail e senha e vincule o Google no seu perfil.'
+      errorMessage.value = base.includes('Nenhuma conta')
+        ? base
+        : `${base} Nenhuma conta foi criada.`
+      return
+    }
     reportError(error)
   } finally {
     loading.value = false
@@ -168,9 +150,7 @@ onMounted(async () => {
   const el = googleSlot.value
   if (!googleEnabled.value || !el) return
   try {
-    const google = await loadGoogleIdentity()
-    const id = google.accounts?.id
-    if (!id) throw new Error('Google indisponível')
+    const id = await loadGoogleIdentity()
     id.initialize({
       client_id: config.public.googleClientId as string,
       callback: (response) => {
