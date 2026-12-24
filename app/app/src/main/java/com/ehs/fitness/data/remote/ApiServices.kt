@@ -19,6 +19,12 @@ interface AuthApi {
     @POST("users/auth/register")
     suspend fun register(@Body body: RegisterRequest): Envelope<RegisterDto>
 
+    @POST("users/auth/google/link")
+    suspend fun linkGoogle(@Body body: GoogleLinkRequest): Envelope<Unit>
+
+    @DELETE("users/auth/google/unlink")
+    suspend fun unlinkGoogle(): Envelope<Unit>
+
     @PUT("users/{id}")
     suspend fun updateUser(@Path("id") id: String, @Body body: UpdateUserRequest): Envelope<RegisterDto>
 }

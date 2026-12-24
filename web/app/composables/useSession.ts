@@ -9,6 +9,44 @@ export type SessionUser = {
   photo?: string
   roles?: string[]
   apps?: string[]
+  cpf?: string | null
+  googleLinked?: boolean
+  googleEmail?: string | null
+}
+
+export type AuthPayload = {
+  token?: string
+  id?: string
+  username?: string
+  email?: string
+  roles?: string[]
+  apps?: string[]
+  cpf?: string | null
+  googleLinked?: boolean
+  googleEmail?: string | null
+  user?: Partial<SessionUser>
+}
+
+/** Monta o usuário da sessão a partir do DTO de login/me/senha (achatado ou em `user`). */
+export function sessionUserFromAuth(
+  data: AuthPayload | null | undefined,
+  fallback: SessionUser | null = null
+): SessionUser {
+  const source = (data?.user ?? data ?? {}) as Partial<SessionUser>
+  const username = source.username ?? fallback?.username
+  return {
+    ...(fallback ?? {}),
+    id: source.id ?? fallback?.id,
+    name: source.name ?? (source.username !== undefined ? source.username : fallback?.name),
+    username,
+    email: source.email ?? fallback?.email,
+    photo: source.photo ?? fallback?.photo,
+    roles: source.roles ?? fallback?.roles ?? [],
+    apps: source.apps ?? fallback?.apps ?? [],
+    cpf: source.cpf !== undefined ? source.cpf : (fallback?.cpf ?? null),
+    googleLinked: source.googleLinked !== undefined ? source.googleLinked : (fallback?.googleLinked ?? false),
+    googleEmail: source.googleEmail !== undefined ? source.googleEmail : (fallback?.googleEmail ?? null)
+  }
 }
 
 const TOKEN_KEY = 'user_token'

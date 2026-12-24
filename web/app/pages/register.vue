@@ -1,18 +1,40 @@
 <script setup lang="ts">
 import { useRegistration } from '~/features/auth/useRegistration'
+import { useGoogleIdentityPrompt } from '~/features/auth/google'
 
 const {
   name,
   email,
+  cpf,
   password,
   role,
+  googleToken,
+  googleEmail,
   errorMessage,
   loading,
   confirmationOpen,
   confirmationMessage,
+  updateCpf,
+  applyGoogleToken,
+  clearGoogleLink,
   register,
   goToLogin
 } = useRegistration()
+
+const {
+  enabled: googleEnabled,
+  failed: googleFailed,
+  promptGoogle
+} = useGoogleIdentityPrompt({
+  onCredential: applyGoogleToken,
+  onUnavailable: () => {
+    errorMessage.value = 'Não foi possível obter sua conta Google. Tente novamente.'
+  }
+})
+
+function handleCpfInput(event: Event) {
+  updateCpf((event.target as HTMLInputElement).value)
+}
 
 useSeoMeta({ title: 'Criar conta' })
 </script>
@@ -115,6 +137,22 @@ useSeoMeta({ title: 'Criar conta' })
             </div>
           </div>
           <div class="register-field">
+            <label for="cpf">CPF</label>
+            <div class="register-input">
+              <UIcon name="i-lucide-id-card" />
+              <input
+                id="cpf"
+                :value="cpf"
+                inputmode="numeric"
+                placeholder="000.000.000-00"
+                autocomplete="off"
+                maxlength="14"
+                required
+                @input="handleCpfInput"
+              >
+            </div>
+          </div>
+          <div class="register-field">
             <label for="password">Senha</label>
             <div class="register-input">
               <UIcon name="i-lucide-user-round-key" />
@@ -160,6 +198,51 @@ useSeoMeta({ title: 'Criar conta' })
               />
             </label>
           </fieldset>
+          <template v-if="googleEnabled">
+            <div class="register-google">
+              <p class="google-divider">
+                <span>vínculo opcional</span>
+              </p>
+              <template v-if="googleToken">
+                <p
+                  class="notice-banner"
+                  role="status"
+                >
+                  <UIcon name="i-lucide-circle-check" />
+                  Conta Google vinculada ao cadastro{{ googleEmail ? `: ${googleEmail}` : '' }}.
+                </p>
+                <button
+                  class="secondary-button"
+                  type="button"
+                  :disabled="loading"
+                  @click="clearGoogleLink"
+                >
+                  Remover vínculo Google
+                </button>
+              </template>
+              <template v-else>
+                <button
+                  class="secondary-button"
+                  type="button"
+                  :disabled="loading || googleFailed"
+                  @click="promptGoogle"
+                >
+                  <UIcon name="i-lucide-link" />
+                  Vincular Google (opcional)
+                </button>
+                <p class="skills-hint register-google-hint">
+                  Você também pode vincular depois em Configurações. O vínculo não cria a conta pelo Google.
+                </p>
+              </template>
+              <p
+                v-if="googleFailed"
+                class="form-error"
+                role="alert"
+              >
+                Não foi possível carregar o vínculo com Google.
+              </p>
+            </div>
+          </template>
           <button
             class="primary-button submit-button"
             type="submit"

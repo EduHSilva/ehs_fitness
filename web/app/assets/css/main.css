@@ -1365,3 +1365,10 @@ input[type=checkbox], input[type=radio] { accent-color: var(--color-primary); }
   .history-legend { gap: 7px 12px; }
   .history-stat strong { font-size: 20px; }
 }
+
+.register-google { display: grid; gap: 10px; justify-items: start; }
+.register-google .google-divider { width: 100%; margin: 0; }
+.register-google .notice-banner { margin: 0; width: 100%; }
+.register-google-hint { margin: 0; }
+
+.google-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; }

@@ -70,8 +70,11 @@ import com.ehs.fitness.core.ui.components.ErrorBanner
 import com.ehs.fitness.core.ui.components.PrimaryButton
 import com.ehs.fitness.core.ui.components.ThemeToggleButton
 import com.ehs.fitness.core.ui.theme.FitnessTheme
+import com.ehs.fitness.domain.auth.Cpf
+import com.ehs.fitness.domain.auth.GoogleIdToken
 import com.ehs.fitness.ui.LocalContainer
 import com.ehs.fitness.ui.appViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private data class RoleOption(val value: String, val label: String, val description: String, val icon: ImageVector)
@@ -91,9 +94,12 @@ fun AuthScreen() {
     var isRegister by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
+    var cpf by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var role by rememberSaveable { mutableStateOf(roles.first().value) }
     var showPassword by rememberSaveable { mutableStateOf(false) }
+    var googleToken by rememberSaveable { mutableStateOf("") }
+    var googleEmail by rememberSaveable { mutableStateOf("") }
 
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -102,7 +108,11 @@ fun AuthScreen() {
 
     val submit = {
         focusManager.clearFocus()
-        if (isRegister) vm.register(name, email, password, role) else vm.login(email, password)
+        if (isRegister) {
+            vm.register(name, email, password, cpf, role, googleToken.ifBlank { null })
+        } else {
+            vm.login(email, password)
+        }
     }
 
     Box(
@@ -161,6 +171,9 @@ fun AuthScreen() {
                     onGoToLogin = {
                         vm.resetRegisterSuccess()
                         isRegister = false
+                        cpf = ""
+                        googleToken = ""
+                        googleEmail = ""
                         vm.clearErrors()
                     },
                 )
@@ -171,6 +184,11 @@ fun AuthScreen() {
                         onChange = { next ->
                             isRegister = next
                             showPassword = false
+                            if (!next) {
+                                cpf = ""
+                                googleToken = ""
+                                googleEmail = ""
+                            }
                             vm.clearErrors()
                         },
                     )
@@ -196,6 +214,19 @@ fun AuthScreen() {
                             placeholder = { Text("Seu nome") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        OutlinedTextField(
+                            value = cpf,
+                            onValueChange = { cpf = Cpf.format(it) },
+                            label = { Text("CPF") },
+                            placeholder = { Text("000.000.000-00") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Number,
+                                imeAction = ImeAction.Next,
+                            ),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -262,6 +293,87 @@ fun AuthScreen() {
                                     selected = role == option.value,
                                     onClick = { role = option.value },
                                 )
+                            }
+                        }
+                    }
+
+                    if (isRegister && container.googleLoginEnabled && activity != null && googleToken.isBlank()) {
+                        Spacer(Modifier.height(16.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            HorizontalDivider(Modifier.weight(1f))
+                            Text(
+                                "vínculo opcional",
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = FitnessTheme.colors.subtle,
+                            )
+                            HorizontalDivider(Modifier.weight(1f))
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    val token = try {
+                                        GoogleSignIn.requestIdToken(activity, container.googleWebClientId)
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (_: Exception) {
+                                        vm.reportRegisterGoogleFailure()
+                                        null
+                                    }
+                                    if (token != null) {
+                                        googleToken = token
+                                        googleEmail = GoogleIdToken.email(token)
+                                        vm.clearErrors()
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp),
+                            shape = RoundedCornerShape(9.dp),
+                        ) {
+                            Text("G", fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Vincular Google (opcional)")
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "O vínculo não cria a conta pelo Google; você também pode vincular depois no perfil.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    if (isRegister && googleToken.isNotBlank()) {
+                        Spacer(Modifier.height(14.dp))
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(FitnessTheme.colors.successSoft, RoundedCornerShape(8.dp))
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = FitnessTheme.colors.success,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = if (googleEmail.isNotBlank()) "Google vinculado: $googleEmail" else "Conta Google vinculada ao cadastro.",
+                                color = FitnessTheme.colors.success,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(
+                                onClick = {
+                                    googleToken = ""
+                                    googleEmail = ""
+                                },
+                            ) {
+                                Text("Remover", style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }
@@ -356,6 +468,11 @@ fun AuthScreen() {
                             onClick = {
                                 isRegister = !isRegister
                                 showPassword = false
+                                if (isRegister) {
+                                    cpf = ""
+                                    googleToken = ""
+                                    googleEmail = ""
+                                }
                                 vm.clearErrors()
                             },
                         ) {

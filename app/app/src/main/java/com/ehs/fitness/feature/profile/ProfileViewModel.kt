@@ -20,6 +20,15 @@ data class ProfileUiState(
     val saved: Boolean = false,
 )
 
+data class GoogleUiState(
+    val linking: Boolean = false,
+    val unlinking: Boolean = false,
+    val error: String? = null,
+    val feedback: String? = null,
+) {
+    val busy: Boolean get() = linking || unlinking
+}
+
 data class StravaUiState(
     val loading: Boolean = true,
     val statusAvailable: Boolean = false,
@@ -46,6 +55,9 @@ class ProfileViewModel(
 
     private val _state = MutableStateFlow(ProfileUiState())
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
+
+    private val _google = MutableStateFlow(GoogleUiState())
+    val google: StateFlow<GoogleUiState> = _google.asStateFlow()
 
     private val _strava = MutableStateFlow(StravaUiState())
     val strava: StateFlow<StravaUiState> = _strava.asStateFlow()
@@ -77,6 +89,55 @@ class ProfileViewModel(
 
     fun clearFeedback() {
         _state.update { it.copy(error = null, saved = false) }
+    }
+
+    fun linkGoogle(idToken: String) {
+        if (idToken.isBlank() || _google.value.busy) return
+        _google.update { it.copy(linking = true, error = null, feedback = null) }
+        viewModelScope.launch {
+            try {
+                val message = authRepository.linkGoogle(idToken)
+                _google.update { it.copy(linking = false, feedback = message) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _google.update {
+                    it.copy(
+                        linking = false,
+                        error = e.userMessage("Não foi possível vincular sua conta Google."),
+                    )
+                }
+            }
+        }
+    }
+
+    fun unlinkGoogle() {
+        if (_google.value.busy) return
+        _google.update { it.copy(unlinking = true, error = null, feedback = null) }
+        viewModelScope.launch {
+            try {
+                val message = authRepository.unlinkGoogle()
+                _google.update { it.copy(unlinking = false, feedback = message) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _google.update {
+                    it.copy(
+                        unlinking = false,
+                        error = e.userMessage("Não foi possível desvincular sua conta Google."),
+                    )
+                }
+            }
+        }
+    }
+
+    fun reportGoogleLinkFailure() {
+        _google.update {
+            it.copy(
+                error = "Não foi possível conectar com o Google. Tente novamente.",
+                feedback = null,
+            )
+        }
     }
 
     /** Recarrega o status do Strava; chamado ao entrar e ao voltar do navegador. */
