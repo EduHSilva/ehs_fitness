@@ -545,6 +545,34 @@ input[type=checkbox], input[type=radio] { accent-color: var(--color-primary); }
 .benefit-card:nth-child(3) .benefit-icon { color: var(--color-success); background: var(--color-success-soft); }
 .benefit-card h3 { margin: 18px 0 8px; font-size: 17px; letter-spacing: -.01em; }
 .benefit-card p { margin: 0; color: var(--color-muted); font-size: 13px; line-height: 1.6; }
+
+.public-plans-section { max-width: 1120px; margin: auto; padding: 84px 28px 90px; text-align: center; scroll-margin-top: 16px; }
+.public-plans-section h2 { margin: 0; font-size: clamp(1.7rem, 2.4vw, 2.25rem); line-height: 1.16; letter-spacing: -.025em; font-weight: 600; }
+.public-plans-subtitle { max-width: 620px; margin: 16px auto 0; color: var(--color-muted); font-size: 15px; line-height: 1.6; }
+.public-plan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; max-width: 920px; margin: 38px auto 0; text-align: left; align-items: stretch; }
+.public-plan-card { display: flex; flex-direction: column; padding: 28px; border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-surface); box-shadow: var(--shadow-card); }
+.public-plan-card--highlight { border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border)); background: linear-gradient(155deg, color-mix(in srgb, var(--color-primary-soft) 55%, var(--color-surface)), var(--color-surface) 72%); }
+.public-plan-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.public-plan-head h3 { margin: 0; font-size: 22px; letter-spacing: -.015em; }
+.public-plan-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.public-plan-badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-bg); color: var(--color-muted); font-size: 11px; font-weight: 700; }
+.public-plan-badge--primary { border-color: transparent; background: var(--color-primary-soft); color: var(--color-primary); }
+.public-plan-price { display: flex; align-items: baseline; gap: 4px; margin: 18px 0 0; }
+.public-plan-price strong { font: 600 38px/1 var(--font-heading); letter-spacing: -.02em; }
+.public-plan-price span { color: var(--color-muted); font-size: 13px; font-weight: 500; }
+.public-plan-text { margin: 10px 0 0; color: var(--color-muted); font-size: 14px; line-height: 1.55; }
+.public-plan-cycles { margin-top: 18px; }
+.public-plan-cycles > p { margin: 0; color: var(--color-subtle); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.public-plan-cycles > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.public-plan-cycles > div > div { padding: 10px; border: 1px solid var(--color-border); border-radius: 11px; background: var(--color-bg); color: var(--color-text); font-size: 11px; font-weight: 700; }
+.public-plan-cycles span { display: block; margin-top: 4px; color: var(--color-muted); font-size: 10px; font-weight: 500; line-height: 1.4; }
+.public-plan-list { display: grid; gap: 10px; margin: 20px 0 24px; padding: 0; list-style: none; color: var(--color-muted); font-size: 13px; }
+.public-plan-list li { display: flex; align-items: flex-start; gap: 9px; line-height: 1.45; }
+.public-plan-list li > span { display: grid; place-items: center; width: 18px; height: 18px; flex: none; margin-top: 1px; border-radius: 50%; background: var(--color-success-soft); color: var(--color-success); }
+.public-plan-list svg { width: 11px; }
+.public-plan-cta { margin-top: auto; width: fit-content; }
+.public-plans-note { max-width: 760px; margin: 22px auto 0; color: var(--color-muted); font-size: 12px; line-height: 1.6; }
+
 .legal-footer { max-width: 1220px; margin: auto; padding: 24px 28px 34px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--color-border); color: var(--color-muted); font-size: 12px; }
 .legal-footer a { color: var(--color-primary); font-weight: 600; }
 
@@ -1306,6 +1334,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--color-primary); }
   .streak-card { left: -8px; }
   .nutrition-card { right: -8px; }
   .benefits-section { padding: 60px 22px; }
+  .public-plans-section { padding: 60px 22px 70px; }
+  .public-plan-grid { grid-template-columns: 1fr; max-width: 560px; margin-top: 30px; }
   .benefit-grid { grid-template-columns: 1fr; margin-top: 30px; }
   .login-heading h2 { font-size: 26px; }
   .register-heading { margin-top: 38px; }
@@ -1364,6 +1394,9 @@ input[type=checkbox], input[type=radio] { accent-color: var(--color-primary); }
   .history-day-icons > span > .iconify, .history-day-icons svg { width: 11px; height: 11px; }
   .history-legend { gap: 7px 12px; }
   .history-stat strong { font-size: 20px; }
+  .public-plan-card { padding: 22px; }
+  .public-plan-cycles > div { grid-template-columns: 1fr; }
+  .public-plan-cta { width: 100%; }
 }
 
 .register-google { display: grid; gap: 10px; justify-items: start; }
