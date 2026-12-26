@@ -48,6 +48,10 @@ const benefits = [
           href="#como-funciona"
           class="nav-link"
         >Como funciona</a>
+        <a
+          href="#planos"
+          class="nav-link"
+        >Planos</a>
         <NuxtLink
           to="/login"
           class="login-link"
@@ -75,9 +79,9 @@ const benefits = [
               class="primary-button"
             >Começar gratuitamente <UIcon name="i-lucide-arrow-right" /></NuxtLink>
             <a
-              href="#como-funciona"
+              href="#planos"
               class="text-button"
-            >Conhecer a plataforma <UIcon name="i-lucide-play" /></a>
+            >Ver planos <UIcon name="i-lucide-tag" /></a>
           </div>
           <div class="social-proof">
             <div
@@ -140,6 +144,81 @@ const benefits = [
             <h3>{{ benefit.title }}</h3><p>{{ benefit.description }}</p>
           </article>
         </div>
+      </section>
+
+      <section
+        id="planos"
+        class="public-plans-section"
+      >
+        <p class="eyebrow centered">
+          <span /> planos e assinatura
+        </p>
+        <h2>Comece grátis.<br>Sem limites quando precisar.</h2>
+        <p class="public-plans-subtitle">
+          Use o Fitness de graça com até 10 alunos ativos e 5 modelos de treino e de refeição. No plano pago, tudo fica ilimitado.
+        </p>
+
+        <div class="public-plan-grid">
+          <article class="public-plan-card">
+            <div class="public-plan-head">
+              <h3>Gratuito</h3>
+              <span class="public-plan-badge">Para começar</span>
+            </div>
+            <p class="public-plan-price">
+              <strong>R$ 0</strong><span>/mês</span>
+            </p>
+            <p class="public-plan-text">
+              O essencial para organizar seus treinos e a alimentação.
+            </p>
+            <ul class="public-plan-list">
+              <li><span><UIcon name="i-lucide-check" /></span>Até 10 alunos ativos</li>
+              <li><span><UIcon name="i-lucide-check" /></span>Até 5 modelos de treino</li>
+              <li><span><UIcon name="i-lucide-check" /></span>Até 5 modelos de refeição</li>
+              <li><span><UIcon name="i-lucide-check" /></span>Treinos, alimentação e acompanhamento de evolução</li>
+            </ul>
+            <NuxtLink
+              to="/login"
+              class="secondary-button public-plan-cta"
+            >Começar gratuitamente</NuxtLink>
+          </article>
+
+          <article class="public-plan-card public-plan-card--highlight">
+            <div class="public-plan-head">
+              <h3>Fitness pago</h3>
+              <div class="public-plan-badges">
+                <span class="public-plan-badge public-plan-badge--primary">Teste grátis por 3 dias</span>
+                <span class="public-plan-badge">Incluído no Tudo</span>
+              </div>
+            </div>
+            <p class="public-plan-price">
+              <strong>R$ 50</strong><span>/mês</span>
+            </p>
+            <p class="public-plan-text">
+              Para quem acompanha mais alunos e quer a biblioteca completa sem limites.
+            </p>
+            <div class="public-plan-cycles">
+              <p>Ciclos disponíveis</p>
+              <div>
+                <div>Mensal<span>R$ 50/mês</span></div>
+                <div>Trimestral<span>R$ 142,50/trimestre (-5%)</span></div>
+                <div>Anual<span>R$ 540/ano (-10%)</span></div>
+              </div>
+            </div>
+            <ul class="public-plan-list">
+              <li><span><UIcon name="i-lucide-check" /></span>Alunos ativos ilimitados</li>
+              <li><span><UIcon name="i-lucide-check" /></span>Modelos de treino ilimitados</li>
+              <li><span><UIcon name="i-lucide-check" /></span>Modelos de refeição ilimitados</li>
+            </ul>
+            <NuxtLink
+              to="/login"
+              class="primary-button public-plan-cta"
+            >Começar teste grátis <UIcon name="i-lucide-arrow-right" /></NuxtLink>
+          </article>
+        </div>
+
+        <p class="public-plans-note">
+          Assinatura segura pelo site via Stripe (Checkout e Billing Portal), com teste grátis de 3 dias e cancelamento a qualquer momento. Ao cancelar, seus dados continuam salvos e você volta ao plano gratuito. O Fitness também está incluído no plano Tudo (R$ 60/mês), junto com Finanças e Orçamentos.
+        </p>
       </section>
     </main>
 
